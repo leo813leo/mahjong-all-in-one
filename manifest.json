@@ -1,0 +1,18 @@
+{
+  "name": "全能雀局食飯計數神器",
+  "short_name": "全能雀局數",
+  "description": "3 合 1 廣東牌・港式台灣牌・跑馬仔 + 多筆食飯分帳計數工具，零預設玩家、隨時換人、自動本機儲存",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1914",
+  "theme_color": "#0b1914",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

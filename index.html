@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="全能雀局數">
+<meta name="theme-color" content="#0b1914">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>全能雀局食飯計數神器 — 廣東牌・台灣牌・跑馬仔</title>
+<style>
+  :root {
+    --bg: #0b1914;
+    --panel: #122620;
+    --panel-2: #19332b;
+    --border: #25483d;
+    --text: #f8fafc;
+    --muted: #94b4a8;
+    --gold: #f59e0b;
+    --gold-soft: rgba(245, 158, 11, 0.16);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.16);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.16);
+    --blue: #38bdf8;
+    --blue-soft: rgba(56, 189, 248, 0.16);
+    --purple: #c084fc;
+    --purple-soft: rgba(192, 132, 252, 0.16);
+    --radius: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", "Segoe UI", sans-serif;
+    font-size: 13.5px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Header */
+  header {
+    padding: calc(10px + var(--safe-top)) 14px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tile-logo {
+    width: 30px; height: 34px; border-radius: 6px;
+    background: #fefce8; border: 2px solid #f59e0b; color: #059669;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 17px; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 800; font-size: 15px; white-space: nowrap; }
+  .saved-dot { font-size: 10.5px; color: #6ee7b7; }
+  .stake-pill {
+    font-size: 11px; font-weight: 700; color: #fcd34d;
+    background: var(--gold-soft); border: 1px solid rgba(245,158,11,0.45);
+    padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    max-width: 195px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Main scrollable body */
+  main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 26px;
+  }
+  .pane { display: none; flex-direction: column; gap: 11px; max-width: 680px; margin: 0 auto; }
+  .pane.active { display: flex; }
+
+  /* Mode Switcher */
+  .mode-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--panel); padding: 5px; border-radius: 12px; border: 1px solid var(--border);
+  }
+  .mode-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 4px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    transition: all 0.14s;
+  }
+  .mode-btn.active[data-mode="hk"] { background: #dc2626; color: #fff; }
+  .mode-btn.active[data-mode="tw"] { background: #0284c7; color: #fff; }
+  .mode-btn.active[data-mode="pm"] { background: #d97706; color: #1c1917; }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-weight: 700; font-size: 13.5px; color: #e2f1ec;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); }
+
+  /* Buttons & Inputs */
+  button, input, select { font-family: inherit; font-size: 13px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    font-weight: 600; cursor: pointer; white-space: nowrap; transition: opacity 0.12s;
+  }
+  .btn:active:not(:disabled) { opacity: 0.75; }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn-gold { background: var(--gold); border-color: var(--gold); color: #1c1917; font-weight: 800; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #022c22; font-weight: 800; }
+  .btn-blue { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 800; }
+  .btn-red { background: var(--red-soft); border-color: rgba(248,113,113,0.45); color: #fca5a5; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+  .btn-xs { padding: 3px 7px; font-size: 11.5px; }
+  .btn-block { width: 100%; padding: 10px; font-size: 14px; }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    user-select: text; -webkit-user-select: text;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--gold); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+  /* 4 Seats Grid */
+  .seats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seat-card {
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .seat-top { display: flex; align-items: center; justify-content: space-between; }
+  .seat-wind {
+    font-size: 11px; font-weight: 800; color: #fcd34d;
+    background: var(--gold-soft); padding: 1px 6px; border-radius: 4px;
+  }
+  .seat-name { font-size: 15px; font-weight: 800; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat-bal { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pos { color: #34d399; }
+  .neg { color: #f87171; }
+  .zero { color: var(--muted); }
+
+  /* Selector Pills */
+  .seg-bar {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    background: var(--bg); padding: 4px; border-radius: 9px; border: 1px solid var(--border);
+  }
+  .seg-btn {
+    flex: 1; min-width: 58px;
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 4px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active { background: var(--gold); color: #1c1917; }
+  .seg-btn.active.danger-mode { background: #ef4444; color: #fff; }
+  .seg-btn.active.kong-mode { background: #a855f7; color: #fff; }
+
+  .pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .pick-btn {
+    padding: 9px 8px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text); font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .pick-btn.active { border-color: var(--green); background: var(--green-soft); color: #6ee7b7; }
+  .pick-btn.active-lose { border-color: var(--red); background: var(--red-soft); color: #fca5a5; }
+
+  .fan-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .fan-btn {
+    padding: 7px 4px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .fan-btn b { font-size: 12.5px; }
+  .fan-btn span { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fan-btn.active { border-color: var(--gold); background: var(--gold-soft); }
+  .fan-btn.active b, .fan-btn.active span { color: #fde68a; }
+
+  .stepper {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stepper button { width: 38px; height: 36px; font-size: 17px; padding: 0; }
+  .stepper input { text-align: center; font-weight: 800; font-size: 16px; width: 78px; }
+
+  .preview-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; font-size: 12.5px; color: #fde68a; font-weight: 700; text-align: center;
+  }
+
+  /* Active Pulls Banner (TW) */
+  .pull-banner {
+    background: rgba(2, 132, 199, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pull-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; background: rgba(11,25,20,0.65); padding: 6px 9px; border-radius: 7px;
+  }
+
+  /* Log & Meal items */
+  .log-list { display: flex; flex-direction: column; gap: 7px; }
+  .log-item {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .log-meta { font-size: 11px; color: var(--muted); }
+  .log-main { font-size: 13px; font-weight: 600; }
+  .badge {
+    display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 800; margin-right: 4px;
+  }
+  .b-hk { background: rgba(220,38,38,0.22); color: #fca5a5; }
+  .b-tw { background: var(--blue-soft); color: #7dd3fc; }
+  .b-pm { background: var(--gold-soft); color: #fcd34d; }
+  .b-discard { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .b-zimo { background: var(--green-soft); color: #6ee7b7; }
+  .b-bao { background: var(--gold-soft); color: #fcd34d; }
+  .b-kong { background: var(--purple-soft); color: #e9d5ff; }
+  .b-multi { background: rgba(236,72,153,0.22); color: #fbcfe8; }
+  .b-false { background: var(--red-soft); color: #fca5a5; }
+
+  /* Chips */
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 6px 10px; border-radius: 999px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .chip.active { border-color: var(--green); background: var(--green-soft); color: #6ee7b7; }
+  .chip.gold-active { border-color: var(--gold); background: var(--gold-soft); color: #fde68a; }
+
+  /* Settlement Table */
+  table.settle-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.settle-tbl th, table.settle-tbl td {
+    padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums;
+  }
+  table.settle-tbl th:first-child, table.settle-tbl td:first-child { text-align: left; }
+  table.settle-tbl th { color: var(--muted); font-size: 11.5px; }
+
+  .transfer-card {
+    background: var(--panel-2); border: 1px solid var(--gold); border-radius: 9px;
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 14px;
+  }
+  .transfer-amt { color: #fcd34d; font-size: 16px; font-variant-numeric: tabular-nums; }
+
+  /* Check Row */
+  .check-row {
+    display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #e2f1ec; cursor: pointer;
+  }
+  .check-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); }
+
+  /* Bottom Navigation */
+  nav.dock {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--panel); border-top: 1px solid var(--border);
+    padding-bottom: var(--safe-bottom); flex-shrink: 0;
+  }
+  .dock-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 4px 9px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .dock-btn .di { font-size: 18px; }
+  .dock-btn.active { color: #fcd34d; background: rgba(245,158,11,0.1); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.75);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    width: 100%; max-width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    max-height: 85vh; overflow-y: auto;
+  }
+
+  .toast {
+    position: fixed; top: calc(64px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+    z-index: 200; background: #10b981; color: #022c22; padding: 8px 16px; border-radius: 999px;
+    font-weight: 800; font-size: 12.5px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    white-space: nowrap;
+  }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="tile-logo">發</div>
+    <div>
+      <div class="brand-title">全能雀局計數</div>
+      <div class="saved-dot">● 自動本機儲存中</div>
+    </div>
+  </div>
+  <button class="stake-pill" id="hdrRulePill">廣東 · 全銃辣辣上 $256頂</button>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: MAHJONG TABLE ==================== -->
+  <section class="pane active" id="pane-table">
+    <!-- 3-in-1 Mode Switcher -->
+    <div class="mode-bar" id="tableModeBar">
+      <button class="mode-btn active" data-mode="hk">🀄 廣東牌</button>
+      <button class="mode-btn" data-mode="tw">🇹🇼 台灣牌</button>
+      <button class="mode-btn" data-mode="pm">🐎 跑馬仔</button>
+    </div>
+
+    <!-- 4 Seats -->
+    <div class="card">
+      <div class="card-hd">
+        <span>🪑 枱面 4 位（隨時換人 · 帳目跟人）</span>
+        <span class="hint" id="roundCountLbl">已記 0 鋪</span>
+      </div>
+      <div class="seats-grid" id="seatsGrid"></div>
+    </div>
+
+    <!-- TW Active Pulls Card (only shown in TW mode when active pulls exist) -->
+    <div class="pull-banner" id="twPullsCard" style="display:none;">
+      <div class="row">
+        <strong style="font-size:12.5px;color:#7dd3fc;">🔥 台灣牌拉莊掛數（連贏可拉）</strong>
+        <button class="btn btn-xs btn-red" id="btnClearAllPulls">🦶 全部清拉</button>
+      </div>
+      <div id="twPullsList" style="display:flex;flex-direction:column;gap:5px;"></div>
+    </div>
+
+    <!-- Quick Record Card -->
+    <div class="card">
+      <div class="card-hd">
+        <span id="recordCardTitle">⚡ 快速記一鋪（廣東牌）</span>
+        <button class="btn btn-xs btn-red" id="btnUndoHand" disabled>↩ 撤銷上一鋪</button>
+      </div>
+
+      <!-- Action Type Segmented Bar (populated dynamically per mode) -->
+      <div class="seg-bar" id="handTypeBar"></div>
+
+      <!-- Primary Player Picker (Winner / Offender / Multi-Winners) -->
+      <div id="winnerSection">
+        <div class="hint" id="lblWinner" style="margin-bottom:5px;">邊個食糊？</div>
+        <div class="pick-grid" id="pickWinner"></div>
+      </div>
+
+      <!-- Secondary Player Picker (Loser / Feeder) -->
+      <div id="loserSection" style="display:none;">
+        <div class="hint" id="lblLoser" style="margin-bottom:5px;">邊個出銃？</div>
+        <div class="pick-grid" id="pickLoser"></div>
+      </div>
+
+      <!-- HK: Fan Grid -->
+      <div id="hkFanSection" style="display:none;">
+        <div class="hint" id="hkFanHint" style="margin-bottom:5px;">幾多番？</div>
+        <div class="fan-grid" id="hkFanGrid"></div>
+      </div>
+
+      <!-- TW: Fan Stepper + Dealer Streak + Pull Option -->
+      <div id="twFanSection" style="display:none;flex-direction:column;gap:9px;">
+        <div id="twSingleFanWrap" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="row">
+            <span class="hint">手牌番數：</span>
+            <div class="stepper">
+              <button class="btn" id="btnTwFanMinus">－</button>
+              <input type="number" id="twFanInput" value="3" min="0" max="99">
+              <button class="btn" id="btnTwFanPlus">＋</button>
+            </div>
+          </div>
+          <div class="chip-wrap" id="twQuickFans">
+            <button class="chip" data-twf="1">1番</button>
+            <button class="chip" data-twf="2">2番</button>
+            <button class="chip active" data-twf="3">3番</button>
+            <button class="chip" data-twf="5">5番</button>
+            <button class="chip" data-twf="8">8番</button>
+            <button class="chip" data-twf="10">10番</button>
+            <button class="chip" data-twf="15">15番</button>
+            <button class="chip" data-twf="20">20番</button>
+          </div>
+          <div class="row">
+            <span class="hint">莊家加番（選填）：</span>
+            <select id="twDealerBonus" style="width:auto;padding:5px 8px;">
+              <option value="0">非莊 / 唔額外加 (+0番)</option>
+              <option value="1">莊家 (+1番)</option>
+              <option value="3">連一拉一 (+3番)</option>
+              <option value="5">連二拉二 (+5番)</option>
+              <option value="7">連三拉三 (+7番)</option>
+              <option value="9">連四拉四 (+9番)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- TW Multi-Winner individual fan inputs -->
+        <div id="twMultiFanWrap" style="display:none;flex-direction:column;gap:6px;"></div>
+
+        <!-- TW Pull checkbox -->
+        <label class="check-row" id="twPullOptionRow" style="display:none;background:rgba(2,132,199,0.12);padding:7px 9px;border-radius:7px;">
+          <input type="checkbox" id="chkTwApplyPull" checked>
+          <span id="twPullOptionText"></span>
+        </label>
+      </div>
+
+      <!-- PM: Horse Picker & Kong Sub-Type -->
+      <div id="pmSection" style="display:none;flex-direction:column;gap:9px;">
+        <div id="pmHorseWrap" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="row">
+            <span class="hint">中幾隻馬？（每隻馬加 <b id="pmHorseMultLbl">1</b> 注）</span>
+            <div class="stepper">
+              <button class="btn btn-sm" id="btnPmHorseMinus">－</button>
+              <input type="number" id="pmHorseInput" value="0" min="0" max="20" style="width:62px;">
+              <button class="btn btn-sm" id="btnPmHorsePlus">＋</button>
+            </div>
+          </div>
+          <div class="chip-wrap" id="pmQuickHorses">
+            <button class="chip gold-active" data-h="0">無中馬</button>
+            <button class="chip" data-h="1">1 隻馬</button>
+            <button class="chip" data-h="2">2 隻馬</button>
+            <button class="chip" data-h="3">3 隻馬</button>
+            <button class="chip" data-h="4">4 隻馬</button>
+            <button class="chip" data-h="5">5 隻馬</button>
+            <button class="chip" data-h="6">6 隻馬</button>
+          </div>
+          <label class="check-row" style="background:var(--gold-soft);padding:7px 9px;border-radius:7px;">
+            <input type="checkbox" id="chkPmAllHorse">
+            <span id="pmAllHorseLbl">🏆 圍馬獎賞（總數 ×2）</span>
+          </label>
+        </div>
+
+        <div id="pmKongWrap" style="display:none;flex-direction:column;gap:7px;">
+          <div class="hint">選擇槓牌類型（即時收錢）：</div>
+          <div class="chip-wrap" id="pmKongTypeBar">
+            <button class="chip gold-active" data-ktype="concealed">暗槓（三家各 <span id="kLblConc">2</span>注）</button>
+            <button class="chip" data-ktype="add">補槓/加槓（三家各 <span id="kLblAdd">1</span>注）</button>
+            <button class="chip" data-ktype="exposed">明槓（出牌者 <span id="kLblExp">3</span>注）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared False Win Section -->
+      <div id="falseSection" style="display:none;flex-direction:column;gap:8px;">
+        <div class="hint">食詐糊罰款（賠畀其餘三家每人幾多）：</div>
+        <div class="chip-wrap" id="falsePresetBar"></div>
+        <div id="falseCustomWrap" style="display:none;">
+          <input type="number" id="falseCustomAmt" placeholder="輸入賠畀每家金額 (HK$)" min="1" value="100">
+        </div>
+      </div>
+
+      <div class="preview-box" id="handPreview">請先坐齊 4 位玩家</div>
+      <button class="btn btn-gold btn-block" id="btnRecordHand" disabled>✓ 確認記錄此鋪</button>
+    </div>
+
+    <!-- Hand History -->
+    <div class="card">
+      <div class="card-hd">
+        <span>📜 牌局逐鋪紀錄</span>
+        <span class="hint" id="handLogCount">0 筆</span>
+      </div>
+      <div class="log-list" id="handLogList">
+        <div class="hint" style="text-align:center;padding:10px;">暫未有紀錄</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: MEAL SPLIT ==================== -->
+  <section class="pane" id="pane-meals">
+    <div class="card">
+      <div class="card-hd"><span>🍜 新增食飯 / 外賣 / 飲品消費</span></div>
+
+      <div class="chip-wrap" id="mealQuickNames">
+        <button class="chip" data-mname="午飯">午飯</button>
+        <button class="chip" data-mname="下午茶外賣">下午茶外賣</button>
+        <button class="chip" data-mname="晚飯">晚飯</button>
+        <button class="chip" data-mname="宵夜">宵夜</button>
+        <button class="chip" data-mname="零食飲品">零食飲品</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="hint" style="margin-bottom:4px;">消費項目</div>
+          <input type="text" id="mealName" placeholder="例如：晚飯打邊爐">
+        </div>
+        <div>
+          <div class="hint" style="margin-bottom:4px;">總金額 (HK$)</div>
+          <input type="number" id="mealAmount" placeholder="0" min="0" step="0.1">
+        </div>
+      </div>
+
+      <div>
+        <div class="hint" style="margin-bottom:4px;">邊個先墊支 (Paid by)？</div>
+        <select id="mealPayer"></select>
+      </div>
+
+      <div>
+        <div class="row" style="margin-bottom:6px;">
+          <span class="hint">邊幾個人有份夾？</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-xs" id="btnMealAll">全體</button>
+            <button class="btn btn-xs" id="btnMealTable">枱面4人</button>
+            <button class="btn btn-xs" id="btnMealNone">清空</button>
+          </div>
+        </div>
+        <div class="chip-wrap" id="mealSharers"></div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="chkMealCustomSplit">
+        <span style="font-size:12px;color:var(--muted);">個別自訂每人金額（有人食貴啲／唔飲酒時用）</span>
+      </label>
+      <div id="mealCustomInputs" style="display:none;flex-direction:column;gap:6px;"></div>
+
+      <div class="preview-box" id="mealPreview">輸入金額並揀選分攤朋友</div>
+      <button class="btn btn-green btn-block" id="btnAddMeal">➕ 加入呢筆消費</button>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <span>🧾 已記消費清單</span>
+        <span class="hint" id="mealTotalLbl">共 HK$ 0</span>
+      </div>
+      <div class="log-list" id="mealList">
+        <div class="hint" style="text-align:center;padding:10px;">暫未有食飯消費紀錄</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: SETTLEMENT ==================== -->
+  <section class="pane" id="pane-settle">
+    <div class="card">
+      <div class="card-hd"><span>💰 結算模式</span></div>
+      <div class="seg-bar" id="settleModeBar">
+        <button class="seg-btn active" data-smode="combined">合併一條數</button>
+        <button class="seg-btn" data-smode="mahjong">淨睇麻雀</button>
+        <button class="seg-btn" data-smode="meals">淨睇食飯</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>📊 全體朋友結算表</span></div>
+      <table class="settle-tbl">
+        <thead>
+          <tr>
+            <th>朋友</th>
+            <th>麻雀</th>
+            <th>食飯</th>
+            <th>最終淨額</th>
+          </tr>
+        </thead>
+        <tbody id="settleTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>💸 最少轉帳找數清單（PayMe / FPS）</span></div>
+      <div id="transferList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button class="btn btn-gold btn-block" id="btnCopyWhatsapp">📋 一鍵複製 WhatsApp 找數報告</button>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: SETUP & RULES ==================== -->
+  <section class="pane" id="pane-setup">
+    <!-- Player Pool -->
+    <div class="card">
+      <div class="card-hd"><span>👥 今次聚會總名單（零預設 · 全自己入）</span></div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="newPlayerName" placeholder="輸入朋友名（按加入自動入座）">
+        <button class="btn btn-green" id="btnAddPlayer">➕ 加入</button>
+      </div>
+      <div id="frequentWrap" style="display:none;">
+        <div class="hint" style="margin-bottom:5px;">你曾輸入過嘅常用牌友（撳一下加入，撳 ✕ 刪除記憶）：</div>
+        <div class="chip-wrap" id="frequentChips"></div>
+      </div>
+      <div class="chip-wrap" id="poolChips"></div>
+    </div>
+
+    <!-- 3-in-1 Custom Rules Card -->
+    <div class="card">
+      <div class="card-hd"><span>⚙️ 牌種與自訂規則設定</span></div>
+      <div class="mode-bar" id="setupModeBar" style="background:var(--bg);">
+        <button class="mode-btn active" data-mode="hk">🀄 廣東牌</button>
+        <button class="mode-btn" data-mode="tw">🇹🇼 台灣牌</button>
+        <button class="mode-btn" data-mode="pm">🐎 跑馬仔</button>
+      </div>
+
+      <!-- HK Rules Panel -->
+      <div id="rules-hk" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">出銃計法</div>
+            <select id="hkGunMode">
+              <option value="full">全銃制（出銃全包）</option>
+              <option value="half">半銃制（出銃一半，另兩家各四分一）</option>
+            </select>
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">番數計法</div>
+            <select id="hkScaleMode">
+              <option value="lala">辣辣上（標準香港）</option>
+              <option value="double">翻倍上（每番 ×2）</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">封頂番數</div>
+            <select id="hkCapFan">
+              <option value="8">8 番頂</option>
+              <option value="10" selected>10 番頂</option>
+              <option value="13">13 番頂</option>
+            </select>
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">起糊番數</div>
+            <select id="hkMinFan">
+              <option value="3" selected>3 番起糊</option>
+              <option value="1">1 番起糊</option>
+              <option value="0">0 番起糊（雞糊）</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="hint" style="margin-bottom:5px;">快捷打幾大（以目前封頂自動套用）：</div>
+          <div class="chip-wrap" id="hkStakePresets">
+            <button class="chip" data-preset="25">二五雞</button>
+            <button class="chip gold-active" data-preset="51">五一</button>
+            <button class="chip" data-preset="12">一二</button>
+            <button class="chip" data-preset="24">二四</button>
+            <button class="chip" data-preset="500">五百頂</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="hint" style="margin-bottom:4px;">自訂封頂金額 (出銃 HK$)</div>
+          <div style="display:flex;gap:6px;">
+            <input type="number" id="hkCustomCapInput" value="256" min="8" step="8">
+            <button class="btn btn-sm btn-gold" id="btnHkApplyCap">套用推算</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="hint" style="margin-bottom:6px;">各番數出銃金額（可直接逐個修改，自摸每人自動除 2）：</div>
+          <div class="grid-4" id="hkFanTableInputs"></div>
+        </div>
+      </div>
+
+      <!-- TW Rules Panel -->
+      <div id="rules-tw" style="display:none;flex-direction:column;gap:10px;">
+        <div>
+          <div class="hint" style="margin-bottom:5px;">常用港式台灣牌底 / 番預設：</div>
+          <div class="chip-wrap" id="twPresets">
+            <button class="chip" data-base="30" data-fan="10">30底 / 10番</button>
+            <button class="chip gold-active" data-base="50" data-fan="10">50底 / 10番</button>
+            <button class="chip" data-base="50" data-fan="20">50底 / 20番</button>
+            <button class="chip" data-base="100" data-fan="20">100底 / 20番</button>
+            <button class="chip" data-base="100" data-fan="50">100底 / 50番</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">每鋪底金額 (HK$)</div>
+            <input type="number" id="twBaseInput" value="50" min="0" step="10">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">每番金額 (HK$)</div>
+            <input type="number" id="twPerFanInput" value="10" min="1" step="5">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">拉莊倍率（連贏舊數乘數）</div>
+            <input type="number" id="twPullMultInput" value="1.5" min="1" max="3" step="0.1">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">食詐糊預設每家賠 (HK$)</div>
+            <input type="number" id="twFalseAmtInput" value="200" min="10" step="10">
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="chkTwPullEnabled" checked>
+          <span>啟用拉莊 / 踢莊追蹤（連贏同家自動計算拉莊倍數）</span>
+        </label>
+      </div>
+
+      <!-- PM Rules Panel -->
+      <div id="rules-pm" style="display:none;flex-direction:column;gap:10px;">
+        <div>
+          <div class="hint" style="margin-bottom:5px;">常用底注預設（每 1 注金額）：</div>
+          <div class="chip-wrap" id="pmPresets">
+            <button class="chip" data-unit="20">$20 / 注</button>
+            <button class="chip gold-active" data-unit="50">$50 / 注</button>
+            <button class="chip" data-unit="100">$100 / 注</button>
+            <button class="chip" data-unit="200">$200 / 注</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">自訂每注底注 (HK$)</div>
+            <input type="number" id="pmUnitInput" value="50" min="1" step="10">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">出銃倍率（對比自摸每家）</div>
+            <select id="pmDiscardMult">
+              <option value="1" selected>1×（出銃單俾 1 家份）</option>
+              <option value="2">2×（出銃俾雙倍）</option>
+              <option value="3">3×（出銃全包三家份）</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">每中 1 隻馬加幾注</div>
+            <input type="number" id="pmHorseMultInput" value="1" min="0.5" step="0.5">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">🏆 圍馬（全中）獎賞</div>
+            <select id="pmAllHorseRule">
+              <option value="x2" selected>總數 ×2</option>
+              <option value="plus2">額外加 2 注</option>
+              <option value="plus4">額外加 4 注</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <div class="hint" style="margin-bottom:4px;">暗槓 (注/家)</div>
+            <input type="number" id="pmKongConc" value="2" min="0.5" step="0.5">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">補槓 (注/家)</div>
+            <input type="number" id="pmKongAdd" value="1" min="0.5" step="0.5">
+          </div>
+          <div>
+            <div class="hint" style="margin-bottom:4px;">明槓 (出牌者注)</div>
+            <input type="number" id="pmKongExp" value="3" min="0.5" step="0.5">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Session Management & History -->
+    <div class="card">
+      <div class="card-hd"><span>🗂️ 牌局管理與歷史紀錄</span></div>
+      <div class="grid-2">
+        <button class="btn btn-gold" id="btnNewSession">🆕 開新局（存檔今局）</button>
+        <button class="btn btn-red" id="btnResetSession">🗑 清空今局紀錄</button>
+      </div>
+      <div class="log-list" id="historyList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="dock">
+  <button class="dock-btn active" data-pane="table"><span class="di">🀄</span><span>麻雀枱面</span></button>
+  <button class="dock-btn" data-pane="meals"><span class="di">🍜</span><span>食飯分帳</span></button>
+  <button class="dock-btn" data-pane="settle"><span class="di">💰</span><span>總結算</span></button>
+  <button class="dock-btn" data-pane="setup"><span class="di">⚙️</span><span>設定/名單</span></button>
+</nav>
+
+<!-- Swap Seat Modal -->
+<div class="modal-bg" id="swapModal">
+  <div class="modal-box">
+    <div class="card-hd">
+      <span id="swapModalTitle">加入玩家</span>
+      <button class="btn btn-xs" id="btnCloseSwap">✕</button>
+    </div>
+    <div class="hint">換人唔會影響原本玩家已經記低嘅贏輸帳目！</div>
+    <div class="chip-wrap" id="swapCandidateList"></div>
+    <div style="display:flex;gap:6px;margin-top:4px;">
+      <input type="text" id="swapNewName" placeholder="輸入朋友名坐低...">
+      <button class="btn btn-sm btn-green" id="btnSwapAddNew">坐低</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const STORAGE_KEY = 'mj_aio_session_v1';
+  const FREQ_KEY = 'mj_aio_frequent_v1';
+  const HIST_KEY = 'mj_aio_history_v1';
+  const WINDS = ['東', '南', '西', '北'];
+
+  const LALA_RATIOS = {
+    0: 0.125, 1: 0.25, 2: 0.5, 3: 1, 4: 2, 5: 3, 6: 4, 7: 6, 8: 8, 9: 12, 10: 16, 11: 24, 12: 32, 13: 48
+  };
+  const DOUBLE_RATIOS = {
+    0: 0.125, 1: 0.25, 2: 0.5, 3: 1, 4: 2, 5: 4, 6: 8, 7: 16, 8: 32, 9: 64, 10: 128, 11: 256, 12: 512, 13: 1024
+  };
+
+  function buildHkTable(capAmt, capFan = 10, scaleMode = 'lala') {
+    const ratios = scaleMode === 'double' ? DOUBLE_RATIOS : LALA_RATIOS;
+    const u = capAmt / (ratios[capFan] || 16);
+    const rClean = v => Math.max(1, Math.round(v * 2) / 2);
+    const tbl = {};
+    for (let f = 0; f <= 13; f++) tbl[f] = rClean(u * ratios[f]);
+    return tbl;
+  }
+
+  const HK_PRESETS = {
+    '25': { label: '二五雞', unit3: 8 },
+    '51': { label: '五一', unit3: 16 },
+    '12': { label: '一二', unit3: 32 },
+    '24': { label: '二四', unit3: 64 },
+    '500': { label: '五百頂', capOverride: 500 },
+  };
+
+  function defaultState() {
+    return {
+      createdAt: new Date().toISOString(),
+      mode: 'hk', // 'hk' | 'tw' | 'pm'
+      // HK Cantonese rules
+      hk: {
+        stakeName: '五一',
+        gunMode: 'full',    // 'full' | 'half'
+        scaleMode: 'lala',  // 'lala' | 'double'
+        capFan: 10,         // 8 | 10 | 13
+        minFan: 3,          // 0 | 1 | 3
+        fanTable: buildHkTable(256, 10, 'lala'),
+      },
+      // TW 16-tile rules
+      tw: {
+        base: 50,
+        perFan: 10,
+        pullEnabled: true,
+        pullMult: 1.5,
+        falseAmt: 200,
+      },
+      twPulls: {}, // "winnerId|loserId" -> accumulated stack amount
+      // Pau Ma Zai rules
+      pm: {
+        unit: 50,
+        discardMult: 1,     // 1 | 2 | 3
+        horseMult: 1,
+        allHorseRule: 'x2', // 'x2' | 'plus2' | 'plus4'
+        kongConcealed: 2,
+        kongAdd: 1,
+        kongExposed: 3,
+      },
+      // Zero default players!
+      players: [],
+      seats: [null, null, null, null],
+      hands: [],
+      meals: [],
+    };
+  }
+
+  function loadJson(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch { return fb; }
+  }
+  function loadState() {
+    const s = loadJson(STORAGE_KEY, null);
+    if (!s || !s.hk || !s.tw || !s.pm || !Array.isArray(s.seats) || s.seats.length !== 4) return defaultState();
+    return s;
+  }
+
+  let state = loadState();
+  let frequentNames = loadJson(FREQ_KEY, []);
+  let historyList = loadJson(HIST_KEY, []);
+
+  const ui = {
+    handType: 'discard', // mode-specific action
+    winnerId: null,
+    multiWinnerIds: new Set(),
+    loserId: null,
+    hkFan: 3,
+    twFan: 3,
+    twMultiFans: {}, // pid -> fan count
+    pmHorses: 0,
+    pmKongType: 'concealed', // concealed | add | exposed
+    falseMode: 'p1', // p1 | p2 | custom
+    mealSharers: new Set(state.players.map(p => p.id)),
+    settleMode: 'combined',
+    swapSeatIdx: -1,
+  };
+
+  const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const saveFreq = () => localStorage.setItem(FREQ_KEY, JSON.stringify(frequentNames.slice(0, 30)));
+  const saveHist = () => localStorage.setItem(HIST_KEY, JSON.stringify(historyList.slice(0, 30)));
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const getPlayer = id => state.players.find(p => p.id === id);
+  const playerName = id => (getPlayer(id)?.name || '已刪除');
+  const round1 = n => Math.round(n * 10) / 10;
+  const fmtMoney = n => {
+    const r = round1(n);
+    const abs = Math.abs(r).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    return r > 0 ? `+$${abs}` : (r < 0 ? `-$${abs}` : '$0');
+  };
+  const fmtDollar = n => `$${round1(n).toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
+  const clsMoney = n => (n > 0.05 ? 'pos' : (n < -0.05 ? 'neg' : 'zero'));
+
+  // --- Ledger Balances ---
+  function computeBalances() {
+    const mj = {}, meal = {}, total = {};
+    state.players.forEach(p => { mj[p.id] = 0; meal[p.id] = 0; });
+    for (const h of state.hands) {
+      for (const [pid, d] of Object.entries(h.deltas || {})) mj[pid] = (mj[pid] || 0) + d;
+    }
+    for (const m of state.meals) {
+      meal[m.payerId] = (meal[m.payerId] || 0) + m.amount;
+      for (const [pid, sh] of Object.entries(m.shares || {})) meal[pid] = (meal[pid] || 0) - sh;
+    }
+    state.players.forEach(p => { total[p.id] = (mj[p.id] || 0) + (meal[p.id] || 0); });
+    return { mj, meal, total };
+  }
+
+  function computeTransfers(balMap) {
+    const debtors = [], creditors = [];
+    for (const p of state.players) {
+      const v = round1(balMap[p.id] || 0);
+      if (v < -0.05) debtors.push({ name: p.name, amt: -v });
+      else if (v > 0.05) creditors.push({ name: p.name, amt: v });
+    }
+    debtors.sort((a, b) => b.amt - a.amt);
+    creditors.sort((a, b) => b.amt - a.amt);
+    const tx = [];
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amt, creditors[j].amt);
+      if (pay > 0.05) tx.push({ from: debtors[i].name, to: creditors[j].name, amt: round1(pay) });
+      debtors[i].amt -= pay;
+      creditors[j].amt -= pay;
+      if (debtors[i].amt < 0.05) i++;
+      if (creditors[j].amt < 0.05) j++;
+    }
+    return tx;
+  }
+
+  // --- Mode Action Definitions ---
+  const MODE_ACTIONS = {
+    hk: [
+      { id: 'discard', label: '出銃' },
+      { id: 'zimo', label: '自摸' },
+      { id: 'bao', label: '包自摸' },
+      { id: 'false', label: '食詐糊' },
+    ],
+    tw: [
+      { id: 'discard', label: '出銃' },
+      { id: 'zimo', label: '自摸' },
+      { id: 'bao', label: '包自摸' },
+      { id: 'multi', label: '一炮多響' },
+      { id: 'false', label: '食詐糊' },
+    ],
+    pm: [
+      { id: 'zimo', label: '自摸' },
+      { id: 'discard', label: '出銃' },
+      { id: 'kong', label: '槓錢' },
+      { id: 'multi', label: '多響' },
+      { id: 'bao', label: '包自摸' },
+      { id: 'false', label: '食詐糊' },
+    ],
+  };
+
+  function setGameMode(mode) {
+    state.mode = mode;
+    const validActions = MODE_ACTIONS[mode].map(a => a.id);
+    if (!validActions.includes(ui.handType)) ui.handType = validActions[0];
+    ui.falseMode = 'p1';
+    saveState();
+    renderAll();
+  }
+
+  // --- Render Header & Mode Bars ---
+  function renderHeader() {
+    const pill = document.getElementById('hdrRulePill');
+    if (state.mode === 'hk') {
+      const gun = state.hk.gunMode === 'half' ? '半銃' : '全銃';
+      const sc = state.hk.scaleMode === 'double' ? '翻倍' : '辣辣上';
+      pill.textContent = `廣東 · ${gun}${sc} ${state.hk.capFan}番頂 ${fmtDollar(state.hk.fanTable[state.hk.capFan])}`;
+    } else if (state.mode === 'tw') {
+      pill.textContent = `台灣 · ${state.tw.base}底/${state.tw.perFan}番${state.tw.pullEnabled ? ` (拉×${state.tw.pullMult})` : ''}`;
+    } else {
+      pill.textContent = `跑馬仔 · ${fmtDollar(state.pm.unit)}/注 (出銃${state.pm.discardMult}×)`;
+    }
+
+    ['tableModeBar', 'setupModeBar'].forEach(barId => {
+      document.querySelectorAll(`#${barId} .mode-btn`).forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.mode);
+      });
+    });
+  }
+
+  // --- Render Table Pane ---
+  function renderTable() {
+    const { mj } = computeBalances();
+    document.getElementById('roundCountLbl').textContent = `已記 ${state.hands.length} 鋪`;
+    document.getElementById('btnUndoHand').disabled = state.hands.length === 0;
+
+    const modeTitle = state.mode === 'hk' ? '廣東牌' : (state.mode === 'tw' ? '台灣牌' : '跑馬仔');
+    document.getElementById('recordCardTitle').textContent = `⚡ 快速記一鋪（${modeTitle}）`;
+
+    const seatedIds = state.seats.filter(Boolean);
+    const seatsReady = seatedIds.length === 4;
+
+    // Normalize selected players
+    if (!seatedIds.includes(ui.winnerId)) ui.winnerId = seatedIds[0] || null;
+    if (!seatedIds.includes(ui.loserId) || (ui.handType !== 'multi' && ui.loserId === ui.winnerId)) {
+      ui.loserId = seatedIds.find(id => id !== ui.winnerId) || null;
+    }
+    for (const id of Array.from(ui.multiWinnerIds)) {
+      if (!seatedIds.includes(id) || id === ui.loserId) ui.multiWinnerIds.delete(id);
+    }
+
+    // 4 Seats
+    const grid = document.getElementById('seatsGrid');
+    grid.innerHTML = state.seats.map((pid, idx) => {
+      if (!pid) {
+        return `
+          <div class="seat-card" style="border-style:dashed;">
+            <div class="seat-top">
+              <span class="seat-wind">${WINDS[idx]}</span>
+              <button class="btn btn-xs btn-green swap-btn" data-seat="${idx}">➕ 坐低</button>
+            </div>
+            <div class="seat-name" style="color:var(--muted);font-size:13px;">空位（點擊加入）</div>
+            <div class="seat-bal zero">-</div>
+          </div>
+        `;
+      }
+      const bal = mj[pid] || 0;
+      return `
+        <div class="seat-card">
+          <div class="seat-top">
+            <span class="seat-wind">${WINDS[idx]}</span>
+            <button class="btn btn-xs swap-btn" data-seat="${idx}">🔄 換人</button>
+          </div>
+          <div class="seat-name">${esc(playerName(pid))}</div>
+          <div class="seat-bal ${clsMoney(bal)}">${fmtMoney(bal)}</div>
+        </div>
+      `;
+    }).join('');
+    grid.querySelectorAll('.swap-btn').forEach(btn => btn.addEventListener('click', () => openSwapModal(Number(btn.dataset.seat))));
+
+    // TW Active Pulls Card
+    const pullsCard = document.getElementById('twPullsCard');
+    const activePullEntries = Object.entries(state.twPulls || {}).filter(([, v]) => v > 0.05);
+    if (state.mode === 'tw' && state.tw.pullEnabled && activePullEntries.length > 0) {
+      pullsCard.style.display = 'flex';
+      document.getElementById('twPullsList').innerHTML = activePullEntries.map(([key, amt]) => {
+        const [wid, lid] = key.split('|');
+        return `
+          <div class="pull-row">
+            <span><strong>${esc(playerName(wid))}</strong> 拉 <strong>${esc(playerName(lid))}</strong>：<b style="color:#fcd34d;">${fmtDollar(amt)}</b></span>
+            <button class="btn btn-xs btn-red kick-pull" data-pkey="${esc(key)}">🦶 踢/清拉</button>
+          </div>
+        `;
+      }).join('');
+      document.querySelectorAll('.kick-pull').forEach(b => b.addEventListener('click', () => {
+        delete state.twPulls[b.dataset.pkey];
+        saveState();
+        renderTable();
+        toast('已清拉該組掛數');
+      }));
+    } else {
+      pullsCard.style.display = 'none';
+    }
+
+    // Action Bar
+    const actions = MODE_ACTIONS[state.mode];
+    if (!actions.some(a => a.id === ui.handType)) ui.handType = actions[0].id;
+    const hBar = document.getElementById('handTypeBar');
+    hBar.innerHTML = actions.map(a => {
+      const act = a.id === ui.handType;
+      const extraCls = act ? (a.id === 'false' ? ' danger-mode' : (a.id === 'kong' ? ' kong-mode' : '')) : '';
+      return `<button class="seg-btn${act ? ' active' : ''}${extraCls}" data-type="${a.id}">${a.label}</button>`;
+    }).join('');
+    hBar.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
+      ui.handType = b.dataset.type;
+      if (ui.handType === 'multi' && ui.multiWinnerIds.size < 2) {
+        ui.multiWinnerIds = new Set(seatedIds.filter(id => id !== ui.loserId).slice(0, 2));
+      }
+      renderTable();
+    }));
+
+    const isFalse = ui.handType === 'false';
+    const isMulti = ui.handType === 'multi';
+    const isKong = state.mode === 'pm' && ui.handType === 'kong';
+    const needLoser = ui.handType === 'discard' || ui.handType === 'bao' || isMulti || (isKong && ui.pmKongType === 'exposed');
+
+    // Labels
+    if (isMulti) {
+      document.getElementById('lblLoser').textContent = '邊個出銃？（1 人）';
+      document.getElementById('lblWinner').textContent = '邊幾個人食糊？（可多選 2–3 人）';
+    } else if (isFalse) {
+      document.getElementById('lblWinner').textContent = '邊個食詐糊？';
+    } else if (isKong) {
+      document.getElementById('lblWinner').textContent = '邊個開槓收錢？';
+      document.getElementById('lblLoser').textContent = '邊個打出俾人明槓？';
+    } else {
+      document.getElementById('lblWinner').textContent = '邊個食糊？';
+      document.getElementById('lblLoser').textContent = ui.handType === 'bao' ? '邊個包自摸？' : '邊個出銃？';
+    }
+
+    document.getElementById('loserSection').style.display = needLoser ? 'block' : 'none';
+
+    // Winner Picker
+    const pw = document.getElementById('pickWinner');
+    if (!seatedIds.length) {
+      pw.innerHTML = '<div class="hint" style="grid-column:1/-1;">請先喺上面 4 個位加入玩家</div>';
+    } else if (isMulti) {
+      const candidates = seatedIds.filter(id => id !== ui.loserId);
+      pw.innerHTML = candidates.map(pid => `
+        <button class="pick-btn ${ui.multiWinnerIds.has(pid) ? 'active' : ''}" data-pid="${pid}">${ui.multiWinnerIds.has(pid) ? '✓ ' : ''}${esc(playerName(pid))}</button>
+      `).join('');
+      pw.querySelectorAll('.pick-btn').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.pid;
+        if (ui.multiWinnerIds.has(id)) ui.multiWinnerIds.delete(id); else ui.multiWinnerIds.add(id);
+        renderTable();
+      }));
+    } else {
+      pw.innerHTML = seatedIds.map(pid => `
+        <button class="pick-btn ${pid === ui.winnerId ? (isFalse ? 'active-lose' : 'active') : ''}" data-pid="${pid}">${esc(playerName(pid))}</button>
+      `).join('');
+      pw.querySelectorAll('.pick-btn').forEach(b => b.addEventListener('click', () => {
+        ui.winnerId = b.dataset.pid;
+        if (ui.loserId === ui.winnerId) ui.loserId = seatedIds.find(id => id !== ui.winnerId) || null;
+        renderTable();
+      }));
+    }
+
+    // Loser Picker
+    if (needLoser) {
+      const pl = document.getElementById('pickLoser');
+      const losers = isMulti ? seatedIds : seatedIds.filter(id => id !== ui.winnerId);
+      if (!losers.length) {
+        pl.innerHTML = '<div class="hint" style="grid-column:1/-1;">未有其他枱面玩家</div>';
+      } else {
+        pl.innerHTML = losers.map(pid => `
+          <button class="pick-btn ${pid === ui.loserId ? 'active-lose' : ''}" data-pid="${pid}">${esc(playerName(pid))}</button>
+        `).join('');
+        pl.querySelectorAll('.pick-btn').forEach(b => b.addEventListener('click', () => {
+          ui.loserId = b.dataset.pid;
+          if (isMulti) ui.multiWinnerIds.delete(ui.loserId);
+          renderTable();
+        }));
+      }
+    }
+
+    // Toggle Mode-specific middle sections
+    document.getElementById('hkFanSection').style.display = (state.mode === 'hk' && !isFalse) ? 'block' : 'none';
+    document.getElementById('twFanSection').style.display = (state.mode === 'tw' && !isFalse) ? 'flex' : 'none';
+    document.getElementById('pmSection').style.display = (state.mode === 'pm' && !isFalse) ? 'flex' : 'none';
+    document.getElementById('falseSection').style.display = isFalse ? 'flex' : 'none';
+
+    // Populate HK Fan Grid
+    if (state.mode === 'hk' && !isFalse) {
+      if (ui.hkFan < state.hk.minFan) ui.hkFan = state.hk.minFan;
+      if (ui.hkFan > state.hk.capFan) ui.hkFan = state.hk.capFan;
+      const gunTxt = state.hk.gunMode === 'half' ? '半銃' : '全銃';
+      const scTxt = state.hk.scaleMode === 'double' ? '翻倍' : '辣辣上';
+      document.getElementById('hkFanHint').textContent = `幾多番？（${gunTxt} · ${scTxt} · ${state.hk.capFan}番頂）`;
+      const fans = [];
+      for (let f = state.hk.minFan; f <= state.hk.capFan; f++) fans.push(f);
+      const fg = document.getElementById('hkFanGrid');
+      fg.innerHTML = fans.map(f => {
+        const base = state.hk.fanTable[f];
+        const sub = ui.handType === 'discard' ? fmtDollar(base) : `${fmtDollar(base / 2)}×3`;
+        return `<button class="fan-btn ${f === ui.hkFan ? 'active' : ''}" data-fan="${f}"><b>${f === state.hk.capFan ? f + '番頂' : f + '番'}</b><span>${sub}</span></button>`;
+      }).join('');
+      fg.querySelectorAll('.fan-btn').forEach(b => b.addEventListener('click', () => { ui.hkFan = Number(b.dataset.fan); renderTable(); }));
+    }
+
+    // Populate TW Controls
+    if (state.mode === 'tw' && !isFalse) {
+      document.getElementById('twSingleFanWrap').style.display = isMulti ? 'none' : 'flex';
+      document.getElementById('twMultiFanWrap').style.display = isMulti ? 'flex' : 'none';
+      document.getElementById('twFanInput').value = ui.twFan;
+      document.querySelectorAll('#twQuickFans .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.twf) === ui.twFan));
+
+      if (isMulti) {
+        const mw = document.getElementById('twMultiFanWrap');
+        const winners = Array.from(ui.multiWinnerIds);
+        if (!winners.length) {
+          mw.innerHTML = '<div class="hint">請先揀選食糊贏家</div>';
+        } else {
+          mw.innerHTML = winners.map(pid => {
+            const val = ui.twMultiFans[pid] ?? ui.twFan;
+            return `
+              <div class="row">
+                <span style="font-weight:700;">${esc(playerName(pid))} 番數：</span>
+                <input type="number" class="tw-mfan-inp" data-pid="${pid}" value="${val}" min="0" max="99" style="width:90px;">
+              </div>
+            `;
+          }).join('');
+          mw.querySelectorAll('.tw-mfan-inp').forEach(inp => inp.addEventListener('input', () => {
+            ui.twMultiFans[inp.dataset.pid] = Math.max(0, Number(inp.value) || 0);
+            updateHandPreview();
+          }));
+        }
+      }
+
+      // TW Pull option visibility
+      const pullRow = document.getElementById('twPullOptionRow');
+      if (state.tw.pullEnabled && !isMulti && seatsReady) {
+        const targets = ui.handType === 'zimo' ? seatedIds.filter(id => id !== ui.winnerId) : [ui.loserId];
+        const existingPulls = targets.map(lid => ({ lid, stack: state.twPulls[`${ui.winnerId}|${lid}`] || 0 })).filter(x => x.stack > 0);
+        pullRow.style.display = 'flex';
+        if (existingPulls.length > 0) {
+          const desc = existingPulls.map(x => `${playerName(x.lid)} 舊數 ${fmtDollar(x.stack)} (+${fmtDollar(round1(x.stack * (state.tw.pullMult - 1)))})`).join('；');
+          document.getElementById('twPullOptionText').textContent = `🔥 拉莊 ×${state.tw.pullMult}：${desc}`;
+        } else {
+          document.getElementById('twPullOptionText').textContent = `記低掛數以便下次連贏拉莊（×${state.tw.pullMult}）`;
+        }
+      } else {
+        pullRow.style.display = 'none';
+      }
+    }
+
+    // Populate PM Controls
+    if (state.mode === 'pm' && !isFalse) {
+      document.getElementById('pmHorseWrap').style.display = isKong ? 'none' : 'flex';
+      document.getElementById('pmKongWrap').style.display = isKong ? 'flex' : 'none';
+      document.getElementById('pmHorseMultLbl').textContent = state.pm.horseMult;
+      document.getElementById('pmHorseInput').value = ui.pmHorses;
+      document.querySelectorAll('#pmQuickHorses .chip').forEach(c => c.classList.toggle('gold-active', Number(c.dataset.h) === ui.pmHorses));
+      const ahTxt = state.pm.allHorseRule === 'x2' ? '總數 ×2' : (state.pm.allHorseRule === 'plus2' ? '額外 +2 注' : '額外 +4 注');
+      document.getElementById('pmAllHorseLbl').textContent = `🏆 圍馬獎賞（${ahTxt}）`;
+      document.getElementById('kLblConc').textContent = state.pm.kongConcealed;
+      document.getElementById('kLblAdd').textContent = state.pm.kongAdd;
+      document.getElementById('kLblExp').textContent = state.pm.kongExposed;
+      document.querySelectorAll('#pmKongTypeBar .chip').forEach(c => c.classList.toggle('gold-active', c.dataset.ktype === ui.pmKongType));
+    }
+
+    // Populate False Win Presets per mode
+    if (isFalse) {
+      const fBar = document.getElementById('falsePresetBar');
+      let p1Lbl, p2Lbl;
+      if (state.mode === 'hk') {
+        const cap = state.hk.fanTable[state.hk.capFan];
+        p1Lbl = `三家各賠自摸頂 (${fmtDollar(cap / 2)})`;
+        p2Lbl = `三家各賠全銃頂 (${fmtDollar(cap)})`;
+      } else if (state.mode === 'tw') {
+        p1Lbl = `三家各賠 ${fmtDollar(state.tw.falseAmt)}`;
+        p2Lbl = `三家各賠 ${fmtDollar(state.tw.base + 10 * state.tw.perFan)} (底+10番)`;
+      } else {
+        p1Lbl = `三家各賠 3 注 (${fmtDollar(state.pm.unit * 3)})`;
+        p2Lbl = `三家各賠 5 注 (${fmtDollar(state.pm.unit * 5)})`;
+      }
+      fBar.innerHTML = `
+        <button class="chip ${ui.falseMode === 'p1' ? 'active' : ''}" data-fmode="p1">${p1Lbl}</button>
+        <button class="chip ${ui.falseMode === 'p2' ? 'active' : ''}" data-fmode="p2">${p2Lbl}</button>
+        <button class="chip ${ui.falseMode === 'custom' ? 'active' : ''}" data-fmode="custom">自訂每家賠金額</button>
+      `;
+      fBar.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { ui.falseMode = c.dataset.fmode; renderTable(); }));
+      document.getElementById('falseCustomWrap').style.display = ui.falseMode === 'custom' ? 'block' : 'none';
+    }
+
+    const res = computeCurrentHand();
+    document.getElementById('btnRecordHand').disabled = !res.valid;
+    document.getElementById('handPreview').textContent = res.preview;
+    renderHandLogs();
+  }
+
+  // --- Core Hand Calculation across all 3 modes ---
+  function computeCurrentHand() {
+    const seatedIds = state.seats.filter(Boolean);
+    if (seatedIds.length < 4) {
+      return { valid: false, deltas: {}, summary: '', preview: `請先喺上面坐齊 4 位玩家（目前 ${seatedIds.length}/4 位）` };
+    }
+
+    const deltas = {};
+    const addDelta = (pid, v) => { deltas[pid] = round1((deltas[pid] || 0) + v); };
+
+    // Shared False Win handling
+    if (ui.handType === 'false') {
+      let each = 100;
+      if (ui.falseMode === 'custom') {
+        each = Math.max(1, Number(document.getElementById('falseCustomAmt').value) || 0);
+      } else if (state.mode === 'hk') {
+        const cap = state.hk.fanTable[state.hk.capFan];
+        each = ui.falseMode === 'p1' ? cap / 2 : cap;
+      } else if (state.mode === 'tw') {
+        each = ui.falseMode === 'p1' ? state.tw.falseAmt : (state.tw.base + 10 * state.tw.perFan);
+      } else {
+        each = ui.falseMode === 'p1' ? state.pm.unit * 3 : state.pm.unit * 5;
+      }
+      const others = seatedIds.filter(id => id !== ui.winnerId);
+      addDelta(ui.winnerId, -(each * 3));
+      others.forEach(id => addDelta(id, each));
+      const wn = playerName(ui.winnerId);
+      return {
+        valid: true, deltas,
+        summary: `${wn} 食詐糊（賠三家各 ${fmtDollar(each)}）`,
+        preview: `${wn} 食詐糊 -${fmtDollar(each * 3)} ｜ 其餘三家各 +${fmtDollar(each)}`,
+      };
+    }
+
+    // === MODE 1: HK CANTONESE ===
+    if (state.mode === 'hk') {
+      const f = Math.max(state.hk.minFan, Math.min(state.hk.capFan, ui.hkFan));
+      const base = state.hk.fanTable[f];
+      const wn = playerName(ui.winnerId);
+      const others = seatedIds.filter(id => id !== ui.winnerId);
+
+      if (ui.handType === 'discard') {
+        const ln = playerName(ui.loserId);
+        if (state.hk.gunMode === 'half') {
+          const loserPay = round1(base / 2);
+          const sidePay = round1(base / 4);
+          addDelta(ui.winnerId, base);
+          addDelta(ui.loserId, -loserPay);
+          others.filter(id => id !== ui.loserId).forEach(id => addDelta(id, -sidePay));
+          return {
+            valid: true, deltas,
+            summary: `${wn} 食 ${f}番（${ln} 半銃）`,
+            preview: `${wn} +${fmtDollar(base)} ｜ ${ln} -${fmtDollar(loserPay)} ｜ 另兩家各 -${fmtDollar(sidePay)}`,
+          };
+        } else {
+          addDelta(ui.winnerId, base);
+          addDelta(ui.loserId, -base);
+          return {
+            valid: true, deltas,
+            summary: `${wn} 食 ${f}番（${ln} 出銃）`,
+            preview: `${wn} +${fmtDollar(base)} ｜ ${ln} -${fmtDollar(base)}`,
+          };
+        }
+      } else if (ui.handType === 'zimo') {
+        const each = round1(base / 2);
+        addDelta(ui.winnerId, round1(each * 3));
+        others.forEach(id => addDelta(id, -each));
+        return {
+          valid: true, deltas,
+          summary: `${wn} 自摸 ${f}番（三家各 ${fmtDollar(each)}）`,
+          preview: `${wn} +${fmtDollar(each * 3)} ｜ 其餘三家各 -${fmtDollar(each)}`,
+        };
+      } else { // bao
+        const tot = round1((base / 2) * 3);
+        const ln = playerName(ui.loserId);
+        addDelta(ui.winnerId, tot);
+        addDelta(ui.loserId, -tot);
+        return {
+          valid: true, deltas,
+          summary: `${wn} 自摸 ${f}番（${ln} 包自摸）`,
+          preview: `${wn} +${fmtDollar(tot)} ｜ ${ln} 包賠 -${fmtDollar(tot)}`,
+        };
+      }
+    }
+
+    // === MODE 2: TAIWANESE 16-TILE ===
+    if (state.mode === 'tw') {
+      const wn = playerName(ui.winnerId);
+      const others = seatedIds.filter(id => id !== ui.winnerId);
+
+      if (ui.handType === 'multi') {
+        const winners = Array.from(ui.multiWinnerIds);
+        if (winners.length < 2) return { valid: false, deltas: {}, summary: '', preview: '一炮多響請至少揀選 2 位贏家' };
+        let totLose = 0;
+        const parts = [];
+        winners.forEach(wid => {
+          const wf = ui.twMultiFans[wid] ?? ui.twFan;
+          const pay = round1(state.tw.base + wf * state.tw.perFan);
+          addDelta(wid, pay);
+          totLose += pay;
+          parts.push(`${playerName(wid)} ${wf}番(+${fmtDollar(pay)})`);
+        });
+        addDelta(ui.loserId, -totLose);
+        return {
+          valid: true, deltas,
+          summary: `${playerName(ui.loserId)} 一炮${winners.length}響：${parts.join('、')}`,
+          preview: `${playerName(ui.loserId)} -${fmtDollar(totLose)} ｜ ${parts.join('、')}`,
+        };
+      }
+
+      const dBonus = Number(document.getElementById('twDealerBonus').value) || 0;
+      const totalFan = ui.twFan + dBonus;
+      const singlePay = round1(state.tw.base + totalFan * state.tw.perFan);
+      const fanTxt = dBonus > 0 ? `${totalFan}番(含莊+${dBonus})` : `${totalFan}番`;
+      const applyPull = state.tw.pullEnabled && document.getElementById('chkTwApplyPull').checked;
+      const nextPulls = { ...(state.twPulls || {}) };
+
+      const calcPairWithPull = (wid, lid, baseAmt) => {
+        const key = `${wid}|${lid}`;
+        const revKey = `${lid}|${wid}`;
+        // If winner beats someone who was pulling them, clear reverse pull stack
+        if (nextPulls[revKey]) delete nextPulls[revKey];
+        const prev = nextPulls[key] || 0;
+        let extra = 0;
+        if (applyPull) {
+          if (prev > 0) extra = round1(prev * (state.tw.pullMult - 1));
+          nextPulls[key] = round1(prev + extra + baseAmt);
+        }
+        return { pay: round1(baseAmt + extra), extra };
+      };
+
+      if (ui.handType === 'discard') {
+        const { pay, extra } = calcPairWithPull(ui.winnerId, ui.loserId, singlePay);
+        addDelta(ui.winnerId, pay);
+        addDelta(ui.loserId, -pay);
+        const pullTag = extra > 0 ? ` [拉+${fmtDollar(extra)}]` : '';
+        return {
+          valid: true, deltas, nextPulls,
+          summary: `${wn} 食 ${fanTxt}（${playerName(ui.loserId)} 出銃）${pullTag}`,
+          preview: `${wn} +${fmtDollar(pay)} ｜ ${playerName(ui.loserId)} -${fmtDollar(pay)}${pullTag}`,
+        };
+      } else if (ui.handType === 'zimo') {
+        let totalWin = 0, totalExtra = 0;
+        const details = [];
+        others.forEach(lid => {
+          const { pay, extra } = calcPairWithPull(ui.winnerId, lid, singlePay);
+          addDelta(lid, -pay);
+          totalWin += pay;
+          totalExtra += extra;
+          details.push(`${playerName(lid)} -${fmtDollar(pay)}`);
+        });
+        addDelta(ui.winnerId, totalWin);
+        const pullTag = totalExtra > 0 ? ` [含拉+${fmtDollar(totalExtra)}]` : '';
+        return {
+          valid: true, deltas, nextPulls,
+          summary: `${wn} 自摸 ${fanTxt}（共收 ${fmtDollar(totalWin)}）${pullTag}`,
+          preview: `${wn} +${fmtDollar(totalWin)} ｜ ${details.join('、')}`,
+        };
+      } else { // bao
+        const baseTot = round1(singlePay * 3);
+        const { pay, extra } = calcPairWithPull(ui.winnerId, ui.loserId, baseTot);
+        addDelta(ui.winnerId, pay);
+        addDelta(ui.loserId, -pay);
+        const pullTag = extra > 0 ? ` [拉+${fmtDollar(extra)}]` : '';
+        return {
+          valid: true, deltas, nextPulls,
+          summary: `${wn} 自摸 ${fanTxt}（${playerName(ui.loserId)} 包自摸）${pullTag}`,
+          preview: `${wn} +${fmtDollar(pay)} ｜ ${playerName(ui.loserId)} 包賠 -${fmtDollar(pay)}${pullTag}`,
+        };
+      }
+    }
+
+    // === MODE 3: PAU MA ZAI ===
+    const unit = state.pm.unit;
+    const wn = playerName(ui.winnerId);
+    const others = seatedIds.filter(id => id !== ui.winnerId);
+
+    if (ui.handType === 'kong') {
+      if (ui.pmKongType === 'exposed') {
+        const amt = round1(unit * state.pm.kongExposed);
+        addDelta(ui.winnerId, amt);
+        addDelta(ui.loserId, -amt);
+        return {
+          valid: true, deltas,
+          summary: `${wn} 明槓（${playerName(ui.loserId)} 俾 ${state.pm.kongExposed}注）`,
+          preview: `${wn} +${fmtDollar(amt)} ｜ ${playerName(ui.loserId)} -${fmtDollar(amt)}`,
+        };
+      } else {
+        const isConc = ui.pmKongType === 'concealed';
+        const mult = isConc ? state.pm.kongConcealed : state.pm.kongAdd;
+        const each = round1(unit * mult);
+        addDelta(ui.winnerId, round1(each * 3));
+        others.forEach(id => addDelta(id, -each));
+        const lbl = isConc ? '暗槓' : '補槓';
+        return {
+          valid: true, deltas,
+          summary: `${wn} ${lbl}（三家各 ${fmtDollar(each)}）`,
+          preview: `${wn} +${fmtDollar(each * 3)} ｜ 其餘三家各 -${fmtDollar(each)}`,
+        };
+      }
+    }
+
+    const horses = Math.max(0, ui.pmHorses);
+    const allHorse = document.getElementById('chkPmAllHorse').checked;
+    let totalUnits = 1 + horses * state.pm.horseMult;
+    let horseDesc = horses > 0 ? `中${horses}馬` : '無中馬';
+    if (allHorse) {
+      if (state.pm.allHorseRule === 'x2') totalUnits *= 2;
+      else if (state.pm.allHorseRule === 'plus2') totalUnits += 2;
+      else if (state.pm.allHorseRule === 'plus4') totalUnits += 4;
+      horseDesc += '+圍馬';
+    }
+    const perLoser = round1(unit * totalUnits);
+
+    if (ui.handType === 'zimo') {
+      addDelta(ui.winnerId, round1(perLoser * 3));
+      others.forEach(id => addDelta(id, -perLoser));
+      return {
+        valid: true, deltas,
+        summary: `${wn} 自摸（${horseDesc} · 三家各 ${fmtDollar(perLoser)}）`,
+        preview: `${wn} +${fmtDollar(perLoser * 3)} ｜ 其餘三家各 -${fmtDollar(perLoser)}`,
+      };
+    } else if (ui.handType === 'discard') {
+      const amt = round1(perLoser * state.pm.discardMult);
+      addDelta(ui.winnerId, amt);
+      addDelta(ui.loserId, -amt);
+      return {
+        valid: true, deltas,
+        summary: `${wn} 食糊（${playerName(ui.loserId)} 出銃 · ${horseDesc}）`,
+        preview: `${wn} +${fmtDollar(amt)} ｜ ${playerName(ui.loserId)} -${fmtDollar(amt)}`,
+      };
+    } else if (ui.handType === 'bao') {
+      const tot = round1(perLoser * 3);
+      addDelta(ui.winnerId, tot);
+      addDelta(ui.loserId, -tot);
+      return {
+        valid: true, deltas,
+        summary: `${wn} 自摸（${playerName(ui.loserId)} 包自摸 · ${horseDesc}）`,
+        preview: `${wn} +${fmtDollar(tot)} ｜ ${playerName(ui.loserId)} 包賠 -${fmtDollar(tot)}`,
+      };
+    } else { // multi
+      const winners = Array.from(ui.multiWinnerIds);
+      if (winners.length < 2) return { valid: false, deltas: {}, summary: '', preview: '一炮多響請至少揀選 2 位贏家' };
+      const eachWin = round1(perLoser * state.pm.discardMult);
+      const totLose = round1(eachWin * winners.length);
+      winners.forEach(wid => addDelta(wid, eachWin));
+      addDelta(ui.loserId, -totLose);
+      const wNames = winners.map(playerName).join('、');
+      return {
+        valid: true, deltas,
+        summary: `${playerName(ui.loserId)} 一炮${winners.length}響（${wNames} 各 +${fmtDollar(eachWin)} · ${horseDesc}）`,
+        preview: `${playerName(ui.loserId)} -${fmtDollar(totLose)} ｜ ${wNames} 各 +${fmtDollar(eachWin)}`,
+      };
+    }
+  }
+
+  function updateHandPreview() {
+    const res = computeCurrentHand();
+    document.getElementById('btnRecordHand').disabled = !res.valid;
+    document.getElementById('handPreview').textContent = res.preview;
+  }
+
+  function renderHandLogs() {
+    document.getElementById('handLogCount').textContent = `${state.hands.length} 筆`;
+    const list = document.getElementById('handLogList');
+    if (!state.hands.length) {
+      list.innerHTML = '<div class="hint" style="text-align:center;padding:10px;">暫未有紀錄</div>';
+      return;
+    }
+    const modeBadge = { hk: ['廣東', 'b-hk'], tw: ['台灣', 'b-tw'], pm: ['跑馬', 'b-pm'] };
+    const typeBadge = {
+      discard: ['出銃', 'b-discard'], zimo: ['自摸', 'b-zimo'], bao: ['包自摸', 'b-bao'],
+      kong: ['槓錢', 'b-kong'], multi: ['多響', 'b-multi'], false: ['食詐糊', 'b-false'],
+    };
+    list.innerHTML = state.hands.slice().reverse().map((h, revIdx) => {
+      const realIdx = state.hands.length - 1 - revIdx;
+      const [mTxt, mCls] = modeBadge[h.mode] || ['麻雀', 'b-hk'];
+      const [tTxt, tCls] = typeBadge[h.type] || ['紀錄', 'b-discard'];
+      return `
+        <div class="log-item">
+          <div>
+            <div class="log-main"><span class="badge ${mCls}">${mTxt}</span><span class="badge ${tCls}">${tTxt}</span>${esc(h.summary)}</div>
+            <div class="log-meta">#${realIdx + 1} · ${esc(h.time)} · 枱面：${h.seats.map(playerName).join('、')}</div>
+          </div>
+          <button class="btn btn-xs btn-red del-hand" data-idx="${realIdx}">✕</button>
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('.del-hand').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.idx);
+      const removed = state.hands[idx];
+      if (idx === state.hands.length - 1 && removed.prevTwPulls) {
+        state.twPulls = removed.prevTwPulls;
+      }
+      state.hands.splice(idx, 1);
+      saveState();
+      renderAll();
+      toast('已刪除該鋪紀錄');
+    }));
+  }
+
+  // --- Swap Seat Modal ---
+  function openSwapModal(seatIdx) {
+    ui.swapSeatIdx = seatIdx;
+    const curPid = state.seats[seatIdx];
+    document.getElementById('swapModalTitle').textContent = curPid
+      ? `更換【${WINDS[seatIdx]}位】(${playerName(curPid)})`
+      : `加入【${WINDS[seatIdx]}位】玩家`;
+    const box = document.getElementById('swapCandidateList');
+    const available = state.players.filter(p => !state.seats.includes(p.id));
+    const freqUnused = frequentNames.filter(n => !state.players.some(p => p.name === n));
+    let html = '';
+    if (available.length) {
+      html += available.map(p => `<button class="chip active swap-exist" data-pid="${p.id}">🔄 ${esc(p.name)}</button>`).join('');
+    }
+    if (freqUnused.length) {
+      html += freqUnused.map(n => `<button class="chip swap-freq" data-fname="${esc(n)}">+ ${esc(n)}</button>`).join('');
+    }
+    box.innerHTML = html || '<div class="hint">直接喺下面打朋友名即可坐低！</div>';
+
+    box.querySelectorAll('.swap-exist').forEach(c => c.addEventListener('click', () => {
+      state.seats[ui.swapSeatIdx] = c.dataset.pid;
+      saveState();
+      document.getElementById('swapModal').classList.remove('show');
+      renderAll();
+      toast(`已坐低 ${playerName(c.dataset.pid)}`);
+    }));
+    box.querySelectorAll('.swap-freq').forEach(c => c.addEventListener('click', () => {
+      const p = addPlayerToPool(c.dataset.fname, false);
+      if (p) {
+        state.seats[ui.swapSeatIdx] = p.id;
+        saveState();
+        document.getElementById('swapModal').classList.remove('show');
+        renderAll();
+      }
+    }));
+    document.getElementById('swapNewName').value = '';
+    document.getElementById('swapModal').classList.add('show');
+    setTimeout(() => document.getElementById('swapNewName').focus(), 60);
+  }
+
+  // --- Render Meals Pane ---
+  function renderMeals() {
+    const payerSel = document.getElementById('mealPayer');
+    const prevPayer = payerSel.value;
+    if (!state.players.length) {
+      payerSel.innerHTML = '<option value="">（請先加入朋友）</option>';
+    } else {
+      payerSel.innerHTML = state.players.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      if (state.players.some(p => p.id === prevPayer)) payerSel.value = prevPayer;
+    }
+
+    for (const id of Array.from(ui.mealSharers)) {
+      if (!state.players.some(p => p.id === id)) ui.mealSharers.delete(id);
+    }
+
+    const sharerWrap = document.getElementById('mealSharers');
+    if (!state.players.length) {
+      sharerWrap.innerHTML = '<div class="hint">未有朋友名單，請先喺「麻雀枱面」或「設定/名單」加入朋友</div>';
+    } else {
+      sharerWrap.innerHTML = state.players.map(p => `
+        <button class="chip ${ui.mealSharers.has(p.id) ? 'active' : ''}" data-pid="${p.id}">${esc(p.name)}</button>
+      `).join('');
+      sharerWrap.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+        const id = c.dataset.pid;
+        if (ui.mealSharers.has(id)) ui.mealSharers.delete(id); else ui.mealSharers.add(id);
+        renderMeals();
+      }));
+    }
+
+    const isCustom = document.getElementById('chkMealCustomSplit').checked;
+    const customWrap = document.getElementById('mealCustomInputs');
+    customWrap.style.display = isCustom ? 'flex' : 'none';
+    if (isCustom) {
+      const sharerIds = Array.from(ui.mealSharers);
+      const tot = Number(document.getElementById('mealAmount').value) || 0;
+      const even = sharerIds.length ? (tot / sharerIds.length).toFixed(1) : '0';
+      customWrap.innerHTML = sharerIds.map(id => `
+        <div class="row">
+          <span style="min-width:80px;font-weight:600;">${esc(playerName(id))}</span>
+          <input type="number" class="custom-share-inp" data-pid="${id}" value="${even}" min="0" step="0.1" style="flex:1;">
+        </div>
+      `).join('');
+    }
+    updateMealPreview();
+
+    const sumMeals = state.meals.reduce((s, m) => s + m.amount, 0);
+    document.getElementById('mealTotalLbl').textContent = `共 HK${fmtDollar(sumMeals)}`;
+
+    const list = document.getElementById('mealList');
+    if (!state.meals.length) {
+      list.innerHTML = '<div class="hint" style="text-align:center;padding:10px;">暫未有食飯消費紀錄</div>';
+      return;
+    }
+    list.innerHTML = state.meals.slice().reverse().map((m, revIdx) => {
+      const realIdx = state.meals.length - 1 - revIdx;
+      const sharerNames = Object.keys(m.shares).map(playerName).join('、');
+      return `
+        <div class="log-item">
+          <div>
+            <div class="log-main">🍜 ${esc(m.name)} — <span style="color:#fcd34d;">${fmtDollar(m.amount)}</span></div>
+            <div class="log-meta">${esc(m.time)} · 墊支：${esc(playerName(m.payerId))} · 分攤 (${Object.keys(m.shares).length}人)：${esc(sharerNames)}</div>
+          </div>
+          <button class="btn btn-xs btn-red del-meal" data-idx="${realIdx}">✕</button>
+        </div>
+      `;
+    }).join('');
+    list.querySelectorAll('.del-meal').forEach(b => b.addEventListener('click', () => {
+      state.meals.splice(Number(b.dataset.idx), 1);
+      saveState();
+      renderAll();
+      toast('已刪除消費紀錄');
+    }));
+  }
+
+  function updateMealPreview() {
+    const amt = Number(document.getElementById('mealAmount').value) || 0;
+    const cnt = ui.mealSharers.size;
+    const box = document.getElementById('mealPreview');
+    if (amt <= 0 || cnt === 0 || !state.players.length) {
+      box.textContent = '輸入金額並揀選分攤朋友';
+      return;
+    }
+    const payer = playerName(document.getElementById('mealPayer').value);
+    box.textContent = `${payer} 墊支 ${fmtDollar(amt)} ｜ ${cnt} 人分攤（每人約 ${fmtDollar(amt / cnt)}）`;
+  }
+
+  // --- Render Settlement Pane ---
+  function renderSettle() {
+    const { mj, meal, total } = computeBalances();
+    document.querySelectorAll('#settleModeBar .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.smode === ui.settleMode));
+
+    const tb = document.getElementById('settleTableBody');
+    if (!state.players.length) {
+      tb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">暫未加入任何朋友</td></tr>';
+    } else {
+      tb.innerHTML = state.players.map(p => {
+        const mVal = mj[p.id] || 0, fVal = meal[p.id] || 0, tVal = total[p.id] || 0;
+        const onTable = state.seats.includes(p.id);
+        return `
+          <tr>
+            <td><strong>${esc(p.name)}</strong> ${onTable ? '<span class="badge b-zimo">枱面</span>' : ''}</td>
+            <td class="${clsMoney(mVal)}">${fmtMoney(mVal)}</td>
+            <td class="${clsMoney(fVal)}">${fmtMoney(fVal)}</td>
+            <td class="${clsMoney(tVal)}" style="font-weight:800;">${fmtMoney(tVal)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const activeMap = ui.settleMode === 'mahjong' ? mj : (ui.settleMode === 'meals' ? meal : total);
+    const txs = computeTransfers(activeMap);
+    const tList = document.getElementById('transferList');
+    if (!txs.length) {
+      tList.innerHTML = '<div class="hint" style="text-align:center;padding:12px;">全部人已經平手，無需轉帳！</div>';
+    } else {
+      tList.innerHTML = txs.map(t => `
+        <div class="transfer-card">
+          <span>${esc(t.from)} <span style="color:var(--muted);">──▶</span> ${esc(t.to)}</span>
+          <span class="transfer-amt">HK${fmtDollar(t.amt)}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  function buildWhatsappText() {
+    const { mj, meal, total } = computeBalances();
+    const activeMap = ui.settleMode === 'mahjong' ? mj : (ui.settleMode === 'meals' ? meal : total);
+    const txs = computeTransfers(activeMap);
+    const modeLabel = ui.settleMode === 'mahjong' ? '淨麻雀結算' : (ui.settleMode === 'meals' ? '淨食飯結算' : '麻雀 + 食飯合併總結算');
+    const usedModes = [...new Set(state.hands.map(h => h.mode === 'hk' ? '廣東牌' : (h.mode === 'tw' ? '台灣牌' : '跑馬仔')))];
+    const dateStr = new Date().toLocaleDateString('zh-HK');
+
+    const lines = [
+      `🀄 全能雀局食飯找數清單 (${dateStr})`,
+      `牌種：${usedModes.length ? usedModes.join(' / ') : '未記牌'}（共 ${state.hands.length} 鋪）`,
+      `模式：${modeLabel}`,
+      `──────────────`,
+      `📊 各人結算：`,
+    ];
+    state.players.forEach(p => {
+      lines.push(`• ${p.name}：麻雀 ${fmtMoney(mj[p.id])} ｜ 食飯 ${fmtMoney(meal[p.id])} ｜ 總計 ${fmtMoney(total[p.id])}`);
+    });
+    lines.push(`──────────────`);
+    lines.push(`💸 轉帳清單（最少轉帳次數）：`);
+    if (!txs.length) lines.push('全部平手，唔使找數！');
+    else txs.forEach(t => lines.push(`👉 ${t.from} 轉畀 ${t.to}：HK${fmtDollar(t.amt)}`));
+    return lines.join('\n');
+  }
+
+  // --- Render Setup & Rules Pane ---
+  function renderSetup() {
+    // Frequent chips (user's own history only)
+    const unusedFreq = frequentNames.filter(n => !state.players.some(p => p.name === n));
+    document.getElementById('frequentWrap').style.display = unusedFreq.length ? 'block' : 'none';
+    document.getElementById('frequentChips').innerHTML = unusedFreq.map(n => `
+      <span class="chip freq-add" data-fname="${esc(n)}">+ ${esc(n)} <b class="freq-del" data-fname="${esc(n)}" style="color:#fca5a5;margin-left:2px;">✕</b></span>
+    `).join('');
+    document.querySelectorAll('.freq-add').forEach(c => c.addEventListener('click', e => {
+      if (e.target.classList.contains('freq-del')) return;
+      addPlayerToPool(c.dataset.fname);
+    }));
+    document.querySelectorAll('.freq-del').forEach(x => x.addEventListener('click', e => {
+      e.stopPropagation();
+      frequentNames = frequentNames.filter(n => n !== x.dataset.fname);
+      saveFreq();
+      renderSetup();
+    }));
+
+    // Pool chips
+    const { mj, meal } = computeBalances();
+    if (!state.players.length) {
+      document.getElementById('poolChips').innerHTML = '<div class="hint">暫未有朋友，喺上面輸入名即可加入（首 4 位會自動坐上東、南、西、北位）。</div>';
+    } else {
+      document.getElementById('poolChips').innerHTML = state.players.map(p => {
+        const canDel = Math.abs(mj[p.id]) < 0.01 && Math.abs(meal[p.id]) < 0.01;
+        return `<span class="chip active">${esc(p.name)} ${canDel ? `<b class="rm-p" data-pid="${p.id}" style="margin-left:3px;color:#fca5a5;">✕</b>` : ''}</span>`;
+      }).join('');
+      document.querySelectorAll('.rm-p').forEach(x => x.addEventListener('click', e => {
+        e.stopPropagation();
+        const pid = x.dataset.pid;
+        state.seats = state.seats.map(s => (s === pid ? null : s));
+        state.players = state.players.filter(p => p.id !== pid);
+        saveState();
+        renderAll();
+      }));
+    }
+
+    // Show active mode rules panel
+    document.getElementById('rules-hk').style.display = state.mode === 'hk' ? 'flex' : 'none';
+    document.getElementById('rules-tw').style.display = state.mode === 'tw' ? 'flex' : 'none';
+    document.getElementById('rules-pm').style.display = state.mode === 'pm' ? 'flex' : 'none';
+
+    // Sync HK inputs
+    document.getElementById('hkGunMode').value = state.hk.gunMode;
+    document.getElementById('hkScaleMode').value = state.hk.scaleMode;
+    document.getElementById('hkCapFan').value = String(state.hk.capFan);
+    document.getElementById('hkMinFan').value = String(state.hk.minFan);
+    document.getElementById('hkCustomCapInput').value = state.hk.fanTable[state.hk.capFan];
+    const ft = document.getElementById('hkFanTableInputs');
+    let ftHtml = '';
+    for (let f = state.hk.minFan; f <= state.hk.capFan; f++) {
+      ftHtml += `
+        <div>
+          <div class="hint" style="font-size:10px;">${f}番 (摸${fmtDollar(state.hk.fanTable[f] / 2)})</div>
+          <input type="number" class="hk-fan-edit" data-fan="${f}" value="${state.hk.fanTable[f]}" min="1" step="0.5" style="padding:5px 6px;">
+        </div>
+      `;
+    }
+    ft.innerHTML = ftHtml;
+    ft.querySelectorAll('.hk-fan-edit').forEach(inp => inp.addEventListener('change', () => {
+      state.hk.fanTable[Number(inp.dataset.fan)] = Math.max(1, Number(inp.value) || 1);
+      state.hk.stakeName = '自訂';
+      saveState();
+      renderHeader();
+      renderTable();
+      renderSetup();
+    }));
+
+    // Sync TW inputs
+    document.getElementById('twBaseInput').value = state.tw.base;
+    document.getElementById('twPerFanInput').value = state.tw.perFan;
+    document.getElementById('twPullMultInput').value = state.tw.pullMult;
+    document.getElementById('twFalseAmtInput').value = state.tw.falseAmt;
+    document.getElementById('chkTwPullEnabled').checked = state.tw.pullEnabled;
+
+    // Sync PM inputs
+    document.getElementById('pmUnitInput').value = state.pm.unit;
+    document.getElementById('pmDiscardMult').value = String(state.pm.discardMult);
+    document.getElementById('pmHorseMultInput').value = state.pm.horseMult;
+    document.getElementById('pmAllHorseRule').value = state.pm.allHorseRule;
+    document.getElementById('pmKongConc').value = state.pm.kongConcealed;
+    document.getElementById('pmKongAdd').value = state.pm.kongAdd;
+    document.getElementById('pmKongExp').value = state.pm.kongExposed;
+
+    // History list
+    const hl = document.getElementById('historyList');
+    if (!historyList.length) {
+      hl.innerHTML = '<div class="hint" style="text-align:center;padding:8px;">暫未有歸檔牌局</div>';
+    } else {
+      hl.innerHTML = historyList.map((h, idx) => `
+        <div class="log-item">
+          <div>
+            <div class="log-main">${esc(h.date)} · ${esc(h.modes)} (${h.handCount} 鋪)</div>
+            <div class="log-meta">${esc(h.summary)}</div>
+          </div>
+          <button class="btn btn-xs btn-red del-hist" data-idx="${idx}">✕</button>
+        </div>
+      `).join('');
+      hl.querySelectorAll('.del-hist').forEach(b => b.addEventListener('click', () => {
+        historyList.splice(Number(b.dataset.idx), 1);
+        saveHist();
+        renderSetup();
+      }));
+    }
+  }
+
+  function addPlayerToPool(rawName, autoSeat = true) {
+    const name = String(rawName || '').trim();
+    if (!name) return null;
+    const existing = state.players.find(p => p.name === name);
+    if (existing) return existing;
+    const p = { id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name };
+    state.players.push(p);
+    ui.mealSharers.add(p.id);
+    if (autoSeat) {
+      const emptyIdx = state.seats.indexOf(null);
+      if (emptyIdx !== -1) state.seats[emptyIdx] = p.id;
+    }
+    if (!frequentNames.includes(name)) { frequentNames.unshift(name); saveFreq(); }
+    saveState();
+    renderAll();
+    toast(`已加入 ${name}`);
+    return p;
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderTable();
+    renderMeals();
+    renderSettle();
+    renderSetup();
+  }
+
+  // --- Wire Events ---
+  function switchPane(name) {
+    document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.pane === name));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === `pane-${name}`));
+  }
+  document.querySelectorAll('.dock-btn').forEach(b => b.addEventListener('click', () => switchPane(b.dataset.pane)));
+  document.getElementById('hdrRulePill').addEventListener('click', () => switchPane('setup'));
+
+  // 3-in-1 Mode switchers
+  document.querySelectorAll('#tableModeBar .mode-btn, #setupModeBar .mode-btn').forEach(b => {
+    b.addEventListener('click', () => setGameMode(b.dataset.mode));
+  });
+
+  // Record & Undo Hand
+  document.getElementById('btnRecordHand').addEventListener('click', () => {
+    const res = computeCurrentHand();
+    if (!res.valid) return toast(res.preview);
+    const prevTwPulls = { ...(state.twPulls || {}) };
+    if (res.nextPulls) state.twPulls = res.nextPulls;
+    state.hands.push({
+      id: Date.now(),
+      time: new Date().toTimeString().slice(0, 5),
+      mode: state.mode,
+      type: ui.handType,
+      seats: [...state.seats],
+      deltas: res.deltas,
+      summary: res.summary,
+      prevTwPulls: state.mode === 'tw' ? prevTwPulls : undefined,
+    });
+    document.getElementById('chkPmAllHorse').checked = false;
+    saveState();
+    renderAll();
+    toast('已記錄此鋪！');
+  });
+
+  document.getElementById('btnUndoHand').addEventListener('click', () => {
+    if (!state.hands.length) return;
+    const popped = state.hands.pop();
+    if (popped && popped.prevTwPulls) state.twPulls = popped.prevTwPulls;
+    saveState();
+    renderAll();
+    toast('已撤銷上一鋪');
+  });
+
+  document.getElementById('btnClearAllPulls').addEventListener('click', () => {
+    state.twPulls = {};
+    saveState();
+    renderTable();
+    toast('已清除全部拉莊掛數');
+  });
+
+  // TW Fan controls
+  document.getElementById('btnTwFanMinus').addEventListener('click', () => { ui.twFan = Math.max(0, ui.twFan - 1); renderTable(); });
+  document.getElementById('btnTwFanPlus').addEventListener('click', () => { ui.twFan = Math.min(99, ui.twFan + 1); renderTable(); });
+  document.getElementById('twFanInput').addEventListener('input', e => { ui.twFan = Math.max(0, Number(e.target.value) || 0); updateHandPreview(); });
+  document.querySelectorAll('#twQuickFans .chip').forEach(c => c.addEventListener('click', () => { ui.twFan = Number(c.dataset.twf); renderTable(); }));
+  document.getElementById('twDealerBonus').addEventListener('change', updateHandPreview);
+  document.getElementById('chkTwApplyPull').addEventListener('change', updateHandPreview);
+
+  // PM Horse & Kong controls
+  document.getElementById('btnPmHorseMinus').addEventListener('click', () => { ui.pmHorses = Math.max(0, ui.pmHorses - 1); renderTable(); });
+  document.getElementById('btnPmHorsePlus').addEventListener('click', () => { ui.pmHorses = Math.min(20, ui.pmHorses + 1); renderTable(); });
+  document.getElementById('pmHorseInput').addEventListener('input', e => { ui.pmHorses = Math.max(0, Number(e.target.value) || 0); updateHandPreview(); });
+  document.querySelectorAll('#pmQuickHorses .chip').forEach(c => c.addEventListener('click', () => { ui.pmHorses = Number(c.dataset.h); renderTable(); }));
+  document.getElementById('chkPmAllHorse').addEventListener('change', updateHandPreview);
+  document.querySelectorAll('#pmKongTypeBar .chip').forEach(c => c.addEventListener('click', () => { ui.pmKongType = c.dataset.ktype; renderTable(); }));
+  document.getElementById('falseCustomAmt').addEventListener('input', updateHandPreview);
+
+  // Swap modal
+  document.getElementById('btnCloseSwap').addEventListener('click', () => document.getElementById('swapModal').classList.remove('show'));
+  const confirmSwapNew = () => {
+    const inp = document.getElementById('swapNewName');
+    const p = addPlayerToPool(inp.value, false);
+    if (!p) return;
+    if (state.seats.includes(p.id)) return toast(`${p.name} 已經喺枱面！`);
+    state.seats[ui.swapSeatIdx] = p.id;
+    saveState();
+    document.getElementById('swapModal').classList.remove('show');
+    renderAll();
+    toast(`已坐低 ${p.name}`);
+  };
+  document.getElementById('btnSwapAddNew').addEventListener('click', confirmSwapNew);
+  document.getElementById('swapNewName').addEventListener('keydown', e => { if (e.key === 'Enter') confirmSwapNew(); });
+
+  // Meal events
+  document.querySelectorAll('#mealQuickNames .chip').forEach(c => c.addEventListener('click', () => { document.getElementById('mealName').value = c.dataset.mname; }));
+  document.getElementById('mealAmount').addEventListener('input', () => {
+    if (document.getElementById('chkMealCustomSplit').checked) renderMeals(); else updateMealPreview();
+  });
+  document.getElementById('mealPayer').addEventListener('change', updateMealPreview);
+  document.getElementById('chkMealCustomSplit').addEventListener('change', renderMeals);
+  document.getElementById('btnMealAll').addEventListener('click', () => { ui.mealSharers = new Set(state.players.map(p => p.id)); renderMeals(); });
+  document.getElementById('btnMealTable').addEventListener('click', () => { ui.mealSharers = new Set(state.seats.filter(Boolean)); renderMeals(); });
+  document.getElementById('btnMealNone').addEventListener('click', () => { ui.mealSharers.clear(); renderMeals(); });
+
+  document.getElementById('btnAddMeal').addEventListener('click', () => {
+    const name = document.getElementById('mealName').value.trim() || '食飯/外賣';
+    const amount = Number(document.getElementById('mealAmount').value) || 0;
+    const payerId = document.getElementById('mealPayer').value;
+    const sharerIds = Array.from(ui.mealSharers);
+    if (!payerId || amount <= 0 || !sharerIds.length) return toast('請先加入朋友、輸入金額並揀選分攤朋友');
+    const shares = {};
+    if (document.getElementById('chkMealCustomSplit').checked) {
+      document.querySelectorAll('.custom-share-inp').forEach(inp => { shares[inp.dataset.pid] = Math.max(0, Number(inp.value) || 0); });
+    } else {
+      const each = amount / sharerIds.length;
+      sharerIds.forEach(id => { shares[id] = each; });
+    }
+    state.meals.push({ id: Date.now(), time: new Date().toTimeString().slice(0, 5), name, amount, payerId, shares });
+    document.getElementById('mealName').value = '';
+    document.getElementById('mealAmount').value = '';
+    document.getElementById('chkMealCustomSplit').checked = false;
+    saveState();
+    renderAll();
+    toast(`已加入：${name}`);
+  });
+
+  // Settle events
+  document.querySelectorAll('#settleModeBar .seg-btn').forEach(b => b.addEventListener('click', () => { ui.settleMode = b.dataset.smode; renderSettle(); }));
+  document.getElementById('btnCopyWhatsapp').addEventListener('click', async () => {
+    const text = buildWhatsappText();
+    try { await navigator.clipboard.writeText(text); toast('已複製！可以直接貼入 WhatsApp 群組'); }
+    catch { prompt('複製以下文字貼入 WhatsApp：', text); }
+  });
+
+  // Setup: Add Player
+  const doAddPlayer = () => {
+    const inp = document.getElementById('newPlayerName');
+    if (addPlayerToPool(inp.value)) inp.value = '';
+  };
+  document.getElementById('btnAddPlayer').addEventListener('click', doAddPlayer);
+  document.getElementById('newPlayerName').addEventListener('keydown', e => { if (e.key === 'Enter') doAddPlayer(); });
+
+  // Setup: HK Rules
+  const rebuildHkFromCurrentCap = () => {
+    const capAmt = state.hk.fanTable[state.hk.capFan] || 256;
+    state.hk.fanTable = buildHkTable(capAmt, state.hk.capFan, state.hk.scaleMode);
+  };
+  document.getElementById('hkGunMode').addEventListener('change', e => { state.hk.gunMode = e.target.value; saveState(); renderAll(); });
+  document.getElementById('hkScaleMode').addEventListener('change', e => {
+    state.hk.scaleMode = e.target.value;
+    rebuildHkFromCurrentCap();
+    saveState(); renderAll();
+  });
+  document.getElementById('hkCapFan').addEventListener('change', e => {
+    const old3 = state.hk.fanTable[3] || 16;
+    state.hk.capFan = Number(e.target.value);
+    const ratios = state.hk.scaleMode === 'double' ? DOUBLE_RATIOS : LALA_RATIOS;
+    state.hk.fanTable = buildHkTable(old3 * ratios[state.hk.capFan], state.hk.capFan, state.hk.scaleMode);
+    saveState(); renderAll();
+  });
+  document.getElementById('hkMinFan').addEventListener('change', e => { state.hk.minFan = Number(e.target.value); saveState(); renderAll(); });
+
+  document.querySelectorAll('#hkStakePresets .chip').forEach(c => c.addEventListener('click', () => {
+    const pr = HK_PRESETS[c.dataset.preset];
+    if (!pr) return;
+    state.hk.stakeName = pr.label;
+    const ratios = state.hk.scaleMode === 'double' ? DOUBLE_RATIOS : LALA_RATIOS;
+    const capAmt = pr.capOverride || (pr.unit3 * ratios[state.hk.capFan]);
+    state.hk.fanTable = buildHkTable(capAmt, state.hk.capFan, state.hk.scaleMode);
+    document.querySelectorAll('#hkStakePresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
+    saveState(); renderAll();
+    toast(`已套用 ${pr.label}（${state.hk.capFan}番頂 ${fmtDollar(capAmt)}）`);
+  }));
+
+  document.getElementById('btnHkApplyCap').addEventListener('click', () => {
+    const cap = Math.max(8, Number(document.getElementById('hkCustomCapInput').value) || 256);
+    state.hk.stakeName = `$${cap}頂`;
+    state.hk.fanTable = buildHkTable(cap, state.hk.capFan, state.hk.scaleMode);
+    document.querySelectorAll('#hkStakePresets .chip').forEach(x => x.classList.remove('gold-active'));
+    saveState(); renderAll();
+    toast(`已設定 ${state.hk.capFan}番頂為 $${cap}`);
+  });
+
+  // Setup: TW Rules
+  document.querySelectorAll('#twPresets .chip').forEach(c => c.addEventListener('click', () => {
+    state.tw.base = Number(c.dataset.base);
+    state.tw.perFan = Number(c.dataset.fan);
+    document.querySelectorAll('#twPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
+    saveState(); renderAll();
+    toast(`台灣牌已設為 ${state.tw.base}底 / ${state.tw.perFan}番`);
+  }));
+  document.getElementById('twBaseInput').addEventListener('input', e => { state.tw.base = Math.max(0, Number(e.target.value) || 0); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('twPerFanInput').addEventListener('input', e => { state.tw.perFan = Math.max(1, Number(e.target.value) || 1); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('twPullMultInput').addEventListener('input', e => { state.tw.pullMult = Math.max(1, Number(e.target.value) || 1.5); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('twFalseAmtInput').addEventListener('input', e => { state.tw.falseAmt = Math.max(1, Number(e.target.value) || 100); saveState(); renderTable(); });
+  document.getElementById('chkTwPullEnabled').addEventListener('change', e => { state.tw.pullEnabled = e.target.checked; saveState(); renderHeader(); renderTable(); });
+
+  // Setup: PM Rules
+  document.querySelectorAll('#pmPresets .chip').forEach(c => c.addEventListener('click', () => {
+    state.pm.unit = Number(c.dataset.unit);
+    document.querySelectorAll('#pmPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
+    saveState(); renderAll();
+    toast(`跑馬仔底注已設為 $${state.pm.unit}`);
+  }));
+  document.getElementById('pmUnitInput').addEventListener('input', e => { state.pm.unit = Math.max(1, Number(e.target.value) || 50); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('pmDiscardMult').addEventListener('change', e => { state.pm.discardMult = Number(e.target.value) || 1; saveState(); renderHeader(); renderTable(); });
+  document.getElementById('pmHorseMultInput').addEventListener('input', e => { state.pm.horseMult = Math.max(0.5, Number(e.target.value) || 1); saveState(); renderTable(); });
+  document.getElementById('pmAllHorseRule').addEventListener('change', e => { state.pm.allHorseRule = e.target.value; saveState(); renderTable(); });
+  document.getElementById('pmKongConc').addEventListener('input', e => { state.pm.kongConcealed = Math.max(0.5, Number(e.target.value) || 2); saveState(); renderTable(); });
+  document.getElementById('pmKongAdd').addEventListener('input', e => { state.pm.kongAdd = Math.max(0.5, Number(e.target.value) || 1); saveState(); renderTable(); });
+  document.getElementById('pmKongExp').addEventListener('input', e => { state.pm.kongExposed = Math.max(0.5, Number(e.target.value) || 3); saveState(); renderTable(); });
+
+  // Session Management
+  document.getElementById('btnNewSession').addEventListener('click', () => {
+    if (!confirm('將今局存檔入歷史紀錄並開啟全新空白牌局？')) return;
+    if (state.hands.length || state.meals.length) {
+      const { total } = computeBalances();
+      const usedModes = [...new Set(state.hands.map(h => h.mode === 'hk' ? '廣東' : (h.mode === 'tw' ? '台灣' : '跑馬')))];
+      historyList.unshift({
+        date: new Date().toLocaleDateString('zh-HK'),
+        modes: usedModes.join('/') || '麻雀',
+        handCount: state.hands.length,
+        summary: state.players.map(p => `${p.name} ${fmtMoney(total[p.id])}`).join(' / '),
+      });
+      saveHist();
+    }
+    const keep = { mode: state.mode, hk: state.hk, tw: state.tw, pm: state.pm };
+    state = defaultState();
+    state.mode = keep.mode; state.hk = keep.hk; state.tw = keep.tw; state.pm = keep.pm;
+    ui.mealSharers = new Set();
+    saveState();
+    renderAll();
+    toast('已存檔舊局並開啟全新空白牌局！');
+  });
+
+  document.getElementById('btnResetSession').addEventListener('click', () => {
+    if (!confirm('確定清空今局所有麻雀同食飯紀錄？')) return;
+    state.hands = [];
+    state.meals = [];
+    state.twPulls = {};
+    saveState();
+    renderAll();
+    toast('已清空今局紀錄');
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
