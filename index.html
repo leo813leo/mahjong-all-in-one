@@ -639,21 +639,34 @@
         </div>
 
         <div>
-          <div class="hint" style="margin-bottom:5px;">快捷打幾大（以目前封頂自動套用）：</div>
+          <div class="hint" style="margin-bottom:5px;">打幾大（揀預設或「自訂」）：</div>
           <div class="chip-wrap" id="hkStakePresets">
             <button class="chip" data-preset="25">二五雞</button>
             <button class="chip gold-active" data-preset="51">五一</button>
             <button class="chip" data-preset="12">一二</button>
             <button class="chip" data-preset="24">二四</button>
             <button class="chip" data-preset="500">五百頂</button>
+            <button class="chip" data-preset="custom">✏️ 自訂</button>
           </div>
         </div>
 
-        <div>
-          <div class="hint" style="margin-bottom:4px;">自訂封頂金額 (出銃 HK$)</div>
-          <div style="display:flex;gap:6px;">
-            <input type="number" id="hkCustomCapInput" value="256" min="8" step="8">
-            <button class="btn btn-sm btn-gold" id="btnHkApplyCap">套用推算</button>
+        <div id="hkCustomBox" style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+          <div class="hint" style="color:#fde68a;font-weight:700;">✏️ 自訂廣東牌金額（用 3 番或封頂自動推算全表）</div>
+          <div class="grid-2">
+            <div>
+              <div class="hint" style="margin-bottom:4px;">3 番出銃金額 (HK$)</div>
+              <div style="display:flex;gap:5px;">
+                <input type="number" id="hkCustom3Input" value="16" min="1" step="1">
+                <button class="btn btn-xs btn-gold" id="btnHkApply3">套用</button>
+              </div>
+            </div>
+            <div>
+              <div class="hint" style="margin-bottom:4px;"><span id="hkCapAmtLbl">10</span> 番頂金額 (HK$)</div>
+              <div style="display:flex;gap:5px;">
+                <input type="number" id="hkCustomCapInput" value="256" min="8" step="8">
+                <button class="btn btn-xs btn-gold" id="btnHkApplyCap">套用</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -666,22 +679,23 @@
       <!-- TW Rules Panel -->
       <div id="rules-tw" style="display:none;flex-direction:column;gap:10px;">
         <div>
-          <div class="hint" style="margin-bottom:5px;">常用港式台灣牌底 / 番預設：</div>
+          <div class="hint" style="margin-bottom:5px;">打幾大（揀預設底 / 番或「自訂」）：</div>
           <div class="chip-wrap" id="twPresets">
             <button class="chip" data-base="30" data-fan="10">30底 / 10番</button>
             <button class="chip gold-active" data-base="50" data-fan="10">50底 / 10番</button>
             <button class="chip" data-base="50" data-fan="20">50底 / 20番</button>
             <button class="chip" data-base="100" data-fan="20">100底 / 20番</button>
             <button class="chip" data-base="100" data-fan="50">100底 / 50番</button>
+            <button class="chip" data-tw-custom="1">✏️ 自訂</button>
           </div>
         </div>
-        <div class="grid-2">
+        <div id="twCustomBox" class="grid-2" style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px;">
           <div>
-            <div class="hint" style="margin-bottom:4px;">每鋪底金額 (HK$)</div>
+            <div class="hint" style="margin-bottom:4px;">自訂每鋪底金額 (HK$)</div>
             <input type="number" id="twBaseInput" value="50" min="0" step="10">
           </div>
           <div>
-            <div class="hint" style="margin-bottom:4px;">每番金額 (HK$)</div>
+            <div class="hint" style="margin-bottom:4px;">自訂每番金額 (HK$)</div>
             <input type="number" id="twPerFanInput" value="10" min="1" step="5">
           </div>
         </div>
@@ -704,15 +718,16 @@
       <!-- PM Rules Panel -->
       <div id="rules-pm" style="display:none;flex-direction:column;gap:10px;">
         <div>
-          <div class="hint" style="margin-bottom:5px;">常用底注預設（每 1 注金額）：</div>
+          <div class="hint" style="margin-bottom:5px;">打幾大（揀預設底注或「自訂」）：</div>
           <div class="chip-wrap" id="pmPresets">
             <button class="chip" data-unit="20">$20 / 注</button>
             <button class="chip gold-active" data-unit="50">$50 / 注</button>
             <button class="chip" data-unit="100">$100 / 注</button>
             <button class="chip" data-unit="200">$200 / 注</button>
+            <button class="chip" data-pm-custom="1">✏️ 自訂</button>
           </div>
         </div>
-        <div class="grid-2">
+        <div id="pmCustomBox" class="grid-2" style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px;">
           <div>
             <div class="hint" style="margin-bottom:4px;">自訂每注底注 (HK$)</div>
             <input type="number" id="pmUnitInput" value="50" min="1" step="10">
@@ -1818,12 +1833,21 @@
     document.getElementById('rules-tw').style.display = state.mode === 'tw' ? 'flex' : 'none';
     document.getElementById('rules-pm').style.display = state.mode === 'pm' ? 'flex' : 'none';
 
-    // Sync HK inputs
+    // Sync HK inputs & active preset chip
     document.getElementById('hkGunMode').value = state.hk.gunMode;
     document.getElementById('hkScaleMode').value = state.hk.scaleMode;
     document.getElementById('hkCapFan').value = String(state.hk.capFan);
     document.getElementById('hkMinFan').value = String(state.hk.minFan);
+    document.getElementById('hkCapAmtLbl').textContent = String(state.hk.capFan);
+    document.getElementById('hkCustom3Input').value = state.hk.fanTable[3];
     document.getElementById('hkCustomCapInput').value = state.hk.fanTable[state.hk.capFan];
+
+    const matchedHkPreset = Object.entries(HK_PRESETS).find(([, p]) => p.label === state.hk.stakeName)?.[0] || 'custom';
+    document.querySelectorAll('#hkStakePresets .chip').forEach(c => {
+      c.classList.toggle('gold-active', c.dataset.preset === matchedHkPreset);
+    });
+    document.getElementById('hkCustomBox').style.borderColor = matchedHkPreset === 'custom' ? 'var(--gold)' : 'var(--border)';
+
     const ft = document.getElementById('hkFanTableInputs');
     let ftHtml = '';
     for (let f = state.hk.minFan; f <= state.hk.capFan; f++) {
@@ -1844,14 +1868,22 @@
       renderSetup();
     }));
 
-    // Sync TW inputs
+    // Sync TW inputs & active preset chip
     document.getElementById('twBaseInput').value = state.tw.base;
     document.getElementById('twPerFanInput').value = state.tw.perFan;
     document.getElementById('twPullMultInput').value = state.tw.pullMult;
     document.getElementById('twFalseAmtInput').value = state.tw.falseAmt;
     document.getElementById('chkTwPullEnabled').checked = state.tw.pullEnabled;
+    let twMatched = false;
+    document.querySelectorAll('#twPresets .chip[data-base]').forEach(c => {
+      const m = Number(c.dataset.base) === state.tw.base && Number(c.dataset.fan) === state.tw.perFan;
+      if (m) twMatched = true;
+      c.classList.toggle('gold-active', m);
+    });
+    document.querySelector('#twPresets .chip[data-tw-custom]').classList.toggle('gold-active', !twMatched);
+    document.getElementById('twCustomBox').style.borderColor = !twMatched ? 'var(--gold)' : 'var(--border)';
 
-    // Sync PM inputs
+    // Sync PM inputs & active preset chip
     document.getElementById('pmUnitInput').value = state.pm.unit;
     document.getElementById('pmDiscardMult').value = String(state.pm.discardMult);
     document.getElementById('pmHorseMultInput').value = state.pm.horseMult;
@@ -1859,6 +1891,14 @@
     document.getElementById('pmKongConc').value = state.pm.kongConcealed;
     document.getElementById('pmKongAdd').value = state.pm.kongAdd;
     document.getElementById('pmKongExp').value = state.pm.kongExposed;
+    let pmMatched = false;
+    document.querySelectorAll('#pmPresets .chip[data-unit]').forEach(c => {
+      const m = Number(c.dataset.unit) === state.pm.unit;
+      if (m) pmMatched = true;
+      c.classList.toggle('gold-active', m);
+    });
+    document.querySelector('#pmPresets .chip[data-pm-custom]').classList.toggle('gold-active', !pmMatched);
+    document.getElementById('pmCustomBox').style.borderColor = !pmMatched ? 'var(--gold)' : 'var(--border)';
 
     // History list
     const hl = document.getElementById('historyList');
@@ -2063,48 +2103,97 @@
   document.getElementById('hkMinFan').addEventListener('change', e => { state.hk.minFan = Number(e.target.value); saveState(); renderAll(); });
 
   document.querySelectorAll('#hkStakePresets .chip').forEach(c => c.addEventListener('click', () => {
+    if (c.dataset.preset === 'custom') {
+      state.hk.stakeName = '自訂';
+      saveState();
+      renderAll();
+      const inp = document.getElementById('hkCustom3Input');
+      inp.focus();
+      inp.select();
+      return;
+    }
     const pr = HK_PRESETS[c.dataset.preset];
     if (!pr) return;
     state.hk.stakeName = pr.label;
     const ratios = state.hk.scaleMode === 'double' ? DOUBLE_RATIOS : LALA_RATIOS;
     const capAmt = pr.capOverride || (pr.unit3 * ratios[state.hk.capFan]);
     state.hk.fanTable = buildHkTable(capAmt, state.hk.capFan, state.hk.scaleMode);
-    document.querySelectorAll('#hkStakePresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
     saveState(); renderAll();
     toast(`已套用 ${pr.label}（${state.hk.capFan}番頂 ${fmtDollar(capAmt)}）`);
   }));
 
+  document.getElementById('btnHkApply3').addEventListener('click', () => {
+    const unit3 = Math.max(1, Number(document.getElementById('hkCustom3Input').value) || 16);
+    const ratios = state.hk.scaleMode === 'double' ? DOUBLE_RATIOS : LALA_RATIOS;
+    const cap = unit3 * ratios[state.hk.capFan];
+    state.hk.stakeName = '自訂';
+    state.hk.fanTable = buildHkTable(cap, state.hk.capFan, state.hk.scaleMode);
+    saveState(); renderAll();
+    toast(`已按 3番 $${unit3} 推算（${state.hk.capFan}番頂 ${fmtDollar(cap)}）`);
+  });
+
   document.getElementById('btnHkApplyCap').addEventListener('click', () => {
     const cap = Math.max(8, Number(document.getElementById('hkCustomCapInput').value) || 256);
-    state.hk.stakeName = `$${cap}頂`;
+    state.hk.stakeName = '自訂';
     state.hk.fanTable = buildHkTable(cap, state.hk.capFan, state.hk.scaleMode);
-    document.querySelectorAll('#hkStakePresets .chip').forEach(x => x.classList.remove('gold-active'));
     saveState(); renderAll();
     toast(`已設定 ${state.hk.capFan}番頂為 $${cap}`);
   });
 
   // Setup: TW Rules
+  const syncTwChipHighlight = () => {
+    let matched = false;
+    document.querySelectorAll('#twPresets .chip[data-base]').forEach(c => {
+      const m = Number(c.dataset.base) === state.tw.base && Number(c.dataset.fan) === state.tw.perFan;
+      if (m) matched = true;
+      c.classList.toggle('gold-active', m);
+    });
+    document.querySelector('#twPresets .chip[data-tw-custom]').classList.toggle('gold-active', !matched);
+    document.getElementById('twCustomBox').style.borderColor = !matched ? 'var(--gold)' : 'var(--border)';
+  };
   document.querySelectorAll('#twPresets .chip').forEach(c => c.addEventListener('click', () => {
+    if (c.dataset.twCustom) {
+      document.querySelectorAll('#twPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
+      document.getElementById('twCustomBox').style.borderColor = 'var(--gold)';
+      const inp = document.getElementById('twBaseInput');
+      inp.focus(); inp.select();
+      return;
+    }
     state.tw.base = Number(c.dataset.base);
     state.tw.perFan = Number(c.dataset.fan);
-    document.querySelectorAll('#twPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
     saveState(); renderAll();
     toast(`台灣牌已設為 ${state.tw.base}底 / ${state.tw.perFan}番`);
   }));
-  document.getElementById('twBaseInput').addEventListener('input', e => { state.tw.base = Math.max(0, Number(e.target.value) || 0); saveState(); renderHeader(); renderTable(); });
-  document.getElementById('twPerFanInput').addEventListener('input', e => { state.tw.perFan = Math.max(1, Number(e.target.value) || 1); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('twBaseInput').addEventListener('input', e => { state.tw.base = Math.max(0, Number(e.target.value) || 0); saveState(); renderHeader(); renderTable(); syncTwChipHighlight(); });
+  document.getElementById('twPerFanInput').addEventListener('input', e => { state.tw.perFan = Math.max(1, Number(e.target.value) || 1); saveState(); renderHeader(); renderTable(); syncTwChipHighlight(); });
   document.getElementById('twPullMultInput').addEventListener('input', e => { state.tw.pullMult = Math.max(1, Number(e.target.value) || 1.5); saveState(); renderHeader(); renderTable(); });
   document.getElementById('twFalseAmtInput').addEventListener('input', e => { state.tw.falseAmt = Math.max(1, Number(e.target.value) || 100); saveState(); renderTable(); });
   document.getElementById('chkTwPullEnabled').addEventListener('change', e => { state.tw.pullEnabled = e.target.checked; saveState(); renderHeader(); renderTable(); });
 
   // Setup: PM Rules
+  const syncPmChipHighlight = () => {
+    let matched = false;
+    document.querySelectorAll('#pmPresets .chip[data-unit]').forEach(c => {
+      const m = Number(c.dataset.unit) === state.pm.unit;
+      if (m) matched = true;
+      c.classList.toggle('gold-active', m);
+    });
+    document.querySelector('#pmPresets .chip[data-pm-custom]').classList.toggle('gold-active', !matched);
+    document.getElementById('pmCustomBox').style.borderColor = !matched ? 'var(--gold)' : 'var(--border)';
+  };
   document.querySelectorAll('#pmPresets .chip').forEach(c => c.addEventListener('click', () => {
+    if (c.dataset.pmCustom) {
+      document.querySelectorAll('#pmPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
+      document.getElementById('pmCustomBox').style.borderColor = 'var(--gold)';
+      const inp = document.getElementById('pmUnitInput');
+      inp.focus(); inp.select();
+      return;
+    }
     state.pm.unit = Number(c.dataset.unit);
-    document.querySelectorAll('#pmPresets .chip').forEach(x => x.classList.toggle('gold-active', x === c));
     saveState(); renderAll();
     toast(`跑馬仔底注已設為 $${state.pm.unit}`);
   }));
-  document.getElementById('pmUnitInput').addEventListener('input', e => { state.pm.unit = Math.max(1, Number(e.target.value) || 50); saveState(); renderHeader(); renderTable(); });
+  document.getElementById('pmUnitInput').addEventListener('input', e => { state.pm.unit = Math.max(1, Number(e.target.value) || 50); saveState(); renderHeader(); renderTable(); syncPmChipHighlight(); });
   document.getElementById('pmDiscardMult').addEventListener('change', e => { state.pm.discardMult = Number(e.target.value) || 1; saveState(); renderHeader(); renderTable(); });
   document.getElementById('pmHorseMultInput').addEventListener('input', e => { state.pm.horseMult = Math.max(0.5, Number(e.target.value) || 1); saveState(); renderTable(); });
   document.getElementById('pmAllHorseRule').addEventListener('change', e => { state.pm.allHorseRule = e.target.value; saveState(); renderTable(); });
